@@ -1,110 +1,88 @@
-import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
+
+function formatSegment(segment) {
+  return decodeURIComponent(segment)
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
 
 export default function Breadcrumbs() {
-  const location = useLocation();
-  
-  // Don't show breadcrumbs on the homepage
-  if (location.pathname === '/') {
+  const { pathname } = useLocation();
+
+  if (pathname === '/') {
     return null;
   }
 
-  // Custom mapping for routes that need special handling
-  const getCustomBreadcrumbs = () => {
-    // For category pages
-    if (location.pathname.includes('/category/')) {
-      const category = decodeURIComponent(location.pathname.split('/category/')[1]);
-      return [
-        { path: '/', text: 'Home', isLast: false },
-        { path: '/categories', text: 'Categories', isLast: false },
-        { path: location.pathname, text: category, isLast: true }
-      ];
-    }
-    
-    // For ingredient pages
-    if (location.pathname.includes('/ingredient/')) {
-      const ingredient = decodeURIComponent(location.pathname.split('/ingredient/')[1]);
-      return [
-        { path: '/', text: 'Home', isLast: false },
-        { path: '/ingredients', text: 'Ingredients', isLast: false },
-        { path: location.pathname, text: ingredient, isLast: true }
-      ];
-    }
-    
-    // For area/cuisine pages
-    if (location.pathname.includes('/area/')) {
-      const area = decodeURIComponent(location.pathname.split('/area/')[1]);
-      return [
-        { path: '/', text: 'Home', isLast: false },
-        { path: '/cuisines', text: 'Cuisines', isLast: false },
-        { path: location.pathname, text: area, isLast: true }
-      ];
-    }
-    
-    // For meal details pages
-    if (location.pathname.includes('/meal/')) {
-      return [
-        { path: '/', text: 'Home', isLast: false },
-        { path: location.pathname, text: 'Meal Details', isLast: true }
-      ];
-    }
-    
-    // Default breadcrumb generation
-    return generateDefaultBreadcrumbs();
-  };
-  
-  // Generate default breadcrumbs based on path segments
-  const generateDefaultBreadcrumbs = () => {
-    let currentPath = '';
-    const crumbs = location.pathname.split('/')
-      .filter(crumb => crumb !== '')
-      .map((crumb, index, array) => {
-        currentPath += `/${crumb}`;
-        
-        // Format the crumb text to make it more readable
-        let formattedCrumb = decodeURIComponent(crumb);
-        
-        // Capitalize first letter of each word
-        formattedCrumb = formattedCrumb
-          .split('-')
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(' ');
-        
-        // Is this the last segment (current page)?
-        const isLast = index === array.length - 1;
-        
+  let crumbs;
+
+  if (pathname.startsWith('/category/')) {
+    const category = decodeURIComponent(pathname.slice('/category/'.length));
+    crumbs = [
+      { path: '/', label: 'Recipes', isLast: false },
+      { path: '/categories', label: 'Categories', isLast: false },
+      { path: pathname, label: category, isLast: true },
+    ];
+  } else if (pathname.startsWith('/ingredient/')) {
+    const ingredient = decodeURIComponent(pathname.slice('/ingredient/'.length));
+    crumbs = [
+      { path: '/', label: 'Recipes', isLast: false },
+      { path: '/ingredients', label: 'Ingredients', isLast: false },
+      { path: pathname, label: ingredient, isLast: true },
+    ];
+  } else if (pathname.startsWith('/area/')) {
+    const area = decodeURIComponent(pathname.slice('/area/'.length));
+    crumbs = [
+      { path: '/', label: 'Recipes', isLast: false },
+      { path: '/cuisines', label: 'Cuisines', isLast: false },
+      { path: pathname, label: area, isLast: true },
+    ];
+  } else if (pathname.startsWith('/meal/')) {
+    crumbs = [
+      { path: '/', label: 'Recipes', isLast: false },
+      { path: pathname, label: 'Recipe Details', isLast: true },
+    ];
+  } else {
+    let acc = '';
+    const parts = pathname.split('/').filter(Boolean);
+    crumbs = [
+      { path: '/', label: 'Recipes', isLast: parts.length === 0 },
+      ...parts.map((part, index) => {
+        acc += `/${part}`;
         return {
-          path: currentPath,
-          text: formattedCrumb,
-          isLast
+          path: acc,
+          label: formatSegment(part),
+          isLast: index === parts.length - 1,
         };
-      });
-    
-    return [{ path: '/', text: 'Home', isLast: crumbs.length === 0 }, ...crumbs];
-  };
-  
-  // Get appropriate breadcrumbs
-  const breadcrumbs = getCustomBreadcrumbs();
+      }),
+    ];
+  }
 
   return (
-    <nav className="container mx-auto px-4 py-2 text-sm" aria-label="Breadcrumb">
-      <ol className="flex flex-wrap items-center space-x-1 justify-center">
-        {breadcrumbs.map((crumb, index) => (
-          <li key={index} className="flex items-center">
+    <nav
+      aria-label="Breadcrumb"
+      className="border-b border-[var(--border)] bg-[var(--surface-subtle)]/60"
+    >
+      <ol className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
+        {crumbs.map((crumb, index) => (
+          <li key={crumb.path} className="inline-flex items-center gap-1.5 min-w-0">
             {index > 0 && (
-              <span className="mx-2 text-gray-500">/</span>
+              <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" aria-hidden="true" />
             )}
-            
             {crumb.isLast ? (
-              <span className="text-indigo-400 font-medium" aria-current="page">
-                {crumb.text}
+              <span
+                aria-current="page"
+                className="font-semibold text-[var(--ink)] truncate max-w-[16rem] sm:max-w-xs"
+              >
+                {crumb.label}
               </span>
             ) : (
-              <Link 
-                to={crumb.path} 
-                className="text-gray-400 hover:text-indigo-400 transition-colors"
+              <Link
+                to={crumb.path}
+                className="text-[var(--ink-muted)] hover:text-[var(--accent)] transition-colors"
               >
-                {crumb.text}
+                {crumb.label}
               </Link>
             )}
           </li>

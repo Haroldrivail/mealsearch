@@ -1,390 +1,448 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Info,
+  RotateCcw,
+  Shuffle,
+  SlidersHorizontal,
+} from 'lucide-react';
 import MealCard from '../components/MealCard';
-import MainLayout from '../layouts/MainLayout';
+import Pagination from '../components/Pagination';
+import SearchForm from '../components/SearchForm';
 import SkeletonLoader from '../components/SkeletonLoader';
-import SearchAndDebug from '../components/SearchAndDebug';
-import { useState, useEffect } from 'react';
-import { fetchWithCache } from '../utils/api';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import {
+  fetchFeaturedMeals,
+  fetchMealsByCategory,
+  fetchRandomBatch,
+  searchMeals,
+} from '../utils/api';
+import { WORST_CASE_MEALS, WORST_CASE_TOTAL_INDEX_COUNT } from '../utils/worstCaseFixture';
 
-// Access the API base URL from environment variables
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+const QUICK_CATEGORIES = [
+  'All',
+  'Beef',
+  'Chicken',
+  'Dessert',
+  'Pasta',
+  'Seafood',
+  'Vegetarian',
+];
+
+const PAGE_SIZE = 12;
+
+function formatRecipeCount(count) {
+  const formatted = new Intl.NumberFormat('en-US').format(count);
+  return `${formatted} ${count === 1 ? 'recipe' : 'recipes'}`;
+}
 
 export default function Home() {
-  const { user } = useAuth();
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const useWorstCase = import.meta.env.DEV && searchParams.get('data') === 'worst';
+
+  const [search, setSearch] = useState('');
+  const [activeQuery, setActiveQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [modeLabel, setModeLabel] = useState('Featured recipes');
   const [meals, setMeals] = useState([]);
+  const [isLoading, setIsLoading] = useState(() => !useWorstCase);
+  const [isFallback, setIsFallback] = useState(false);
   const [error, setError] = useState(null);
-  const [heading, setHeading] = useState("Discover random meals");
-  const [debugMode, setDebugMode] = useState(false);
-  const [apiCallInfo, setApiCallInfo] = useState({ lastCall: "", duration: 0 });
-  const [isLoading, setIsLoading] = useState(false);
-  
-  // Function to handle random fetching with cache
-  const fetchRandomMeals = async (count) => {
-    try {
-      setError(null);
-      setIsLoading(true);
-      const startTime = performance.now();
-      setApiCallInfo(prev => ({ ...prev, lastCall: `Fetching ${count} random meals` }));
-      
-      if (!apiBaseUrl) {
-        throw new Error("API base URL is not defined. Check your .env configuration.");
-      }
-      
-      const mealPromises = [];
-      const uniqueIds = new Set();
-      
-      // Create unique meal promises to avoid duplicate meals
-      for (let i = 0; i < count; i++) {
-        const fetchMeal = async () => {
-          // Add forceRefresh parameter to prevent caching for random meals
-          const data = await fetchWithCache(`${apiBaseUrl}/random.php`, true);
-          const meal = data.meals[0];
-          
-          // Ensure we don't add duplicate meals
-          if (uniqueIds.has(meal.idMeal)) {
-            // Try again to get a unique meal
-            return fetchMeal();
-          }
-          
-          uniqueIds.add(meal.idMeal);
-          return meal;
-        };
-        
-        mealPromises.push(fetchMeal());
-      }
-      
-      const randomMeals = await Promise.all(mealPromises);
-      const endTime = performance.now();
-      setApiCallInfo({
-        lastCall: `Fetched ${count} random meals`,
-        duration: (endTime - startTime).toFixed(2)
-      });
-      setMeals(randomMeals);
-    } catch (error) {
-      console.error("Error fetching random meals:", error);
-      setError(`Error fetching random meals: ${error.message}`);
-      setApiCallInfo(prev => ({ ...prev, lastCall: "Error in fetchRandomMeals" }));
-    } finally {
-      setIsLoading(false);
+  const [page, setPage] = useState(1);
+
+  const abortRef = useRef(null);
+
+  const startAbortableRequest = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
     }
-  };
-  
-  useEffect(() => {
-    fetchRandomMeals(12);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    return controller.signal;
   }, []);
 
-  // Function to handle search with cache
-  const handleSearch = (query) => {
-    console.log("Search query:", query);
-
+  const loadFeatured = useCallback(async () => {
+    const signal = startAbortableRequest();
+    setIsLoading(true);
+    setError(null);
     try {
-      setError(null); // Clear any previous errors
-      setMeals([]); // Clear previous meals
-      setIsLoading(true);
-      const startTime = performance.now();
-      setApiCallInfo(prev => ({ ...prev, lastCall: `Searching for: "${query}"` }));
-      
-      if (!apiBaseUrl) {
-        throw new Error("API base URL is not defined. Check your .env configuration.");
+      const result = await fetchFeaturedMeals({ signal });
+      setMeals(result.meals);
+      setIsFallback(result.isFallback);
+      setModeLabel('Featured recipes');
+      setPage(1);
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        setError(err.message || 'Unable to load recipes.');
       }
-      
-      const url = `${apiBaseUrl}/search.php?s=${query}`;
-      
-      fetchWithCache(url)
-        .then(data => {
-          if (!query.trim()) {
-            setHeading("Discover random meals");
-            fetchRandomMeals(12);
-            setMeals([]);
-          } else if (data.meals === null) {
-            setHeading(`No results found for "${query}"`);
-            setMeals([]);
-          } else {
-            setHeading(`Results for "${query}"`);
-            setMeals(data.meals || []);
-          }
-          const endTime = performance.now();
-          setApiCallInfo({
-            lastCall: `Searched for: ${query}`,
-            duration: (endTime - startTime).toFixed(2)
-          });
-        })
-        .catch(error => {
-          console.error("Error fetching meals:", error);
-          setError(`Failed to search for meals: ${error.message}`);
-          setApiCallInfo(prev => ({ ...prev, lastCall: "Error in search fetch" }));
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
-    } catch (error) {
-      console.error("Error fetching meals:", error);
-      setError(`An unexpected error occurred: ${error.message}`);
-      setApiCallInfo(prev => ({ ...prev, lastCall: "Error in handleSearch" }));
-      setIsLoading(false);
+    } finally {
+      if (abortRef.current?.signal === signal) {
+        setIsLoading(false);
+      }
     }
-  };
+  }, [startAbortableRequest]);
+
+  useEffect(() => {
+    if (useWorstCase) {
+      return undefined;
+    }
+    const signal = startAbortableRequest();
+    fetchFeaturedMeals({ signal })
+      .then((result) => {
+        setMeals(result.meals);
+        setIsFallback(result.isFallback);
+        setModeLabel('Featured recipes');
+        setPage(1);
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          setError(err.message || 'Unable to load recipes.');
+        }
+      })
+      .finally(() => {
+        if (abortRef.current?.signal === signal) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, [useWorstCase, startAbortableRequest]);
+
+  const handleSearchSubmit = useCallback(
+    async (rawQuery) => {
+      const trimmed = rawQuery.trim();
+      setActiveQuery(trimmed);
+      setPage(1);
+
+      if (useWorstCase) {
+        return;
+      }
+
+      if (!trimmed) {
+        if (selectedCategory !== 'All') {
+          const signal = startAbortableRequest();
+          setIsLoading(true);
+          setError(null);
+          try {
+            const result = await fetchMealsByCategory(selectedCategory, { signal });
+            setMeals(result.meals);
+            setIsFallback(result.isFallback);
+            setModeLabel(`${selectedCategory} recipes`);
+          } catch (err) {
+            if (err?.name !== 'AbortError') {
+              setError(err.message || 'Unable to filter category.');
+            }
+          } finally {
+            if (abortRef.current?.signal === signal) {
+              setIsLoading(false);
+            }
+          }
+          return;
+        }
+        await loadFeatured();
+        return;
+      }
+
+      setSelectedCategory('All');
+      const signal = startAbortableRequest();
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await searchMeals(trimmed, { signal });
+        setMeals(result.meals);
+        setIsFallback(result.isFallback);
+        setModeLabel(`Results for "${trimmed}"`);
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          setError(err.message || 'Failed to search recipes.');
+        }
+      } finally {
+        if (abortRef.current?.signal === signal) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [useWorstCase, selectedCategory, startAbortableRequest, loadFeatured]
+  );
+
+  const handleCategorySelect = useCallback(
+    async (category) => {
+      setSelectedCategory(category);
+      setPage(1);
+      setSearch('');
+      setActiveQuery('');
+
+      if (useWorstCase) {
+        return;
+      }
+
+      if (category === 'All') {
+        await loadFeatured();
+        return;
+      }
+
+      const signal = startAbortableRequest();
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await fetchMealsByCategory(category, { signal });
+        setMeals(result.meals);
+        setIsFallback(result.isFallback);
+        setModeLabel(`${category} recipes`);
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          setError(err.message || 'Unable to load category recipes.');
+        }
+      } finally {
+        if (abortRef.current?.signal === signal) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [useWorstCase, startAbortableRequest, loadFeatured]
+  );
+
+  const handleShuffle = useCallback(async () => {
+    setSearch('');
+    setActiveQuery('');
+    setSelectedCategory('All');
+    setPage(1);
+
+    if (useWorstCase) {
+      return;
+    }
+
+    const signal = startAbortableRequest();
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await fetchRandomBatch(12, { signal });
+      setMeals(result.meals);
+      setIsFallback(result.isFallback);
+      setModeLabel('Chef shuffle selection');
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        setError(err.message || 'Unable to shuffle recipes.');
+      }
+    } finally {
+      if (abortRef.current?.signal === signal) {
+        setIsLoading(false);
+      }
+    }
+  }, [useWorstCase, startAbortableRequest]);
+
+  const handleReset = useCallback(() => {
+    setSearch('');
+    setActiveQuery('');
+    setSelectedCategory('All');
+    setPage(1);
+    if (!useWorstCase) {
+      loadFeatured();
+    }
+  }, [useWorstCase, loadFeatured]);
+
+  const effectiveMeals = useMemo(() => {
+    const source = useWorstCase ? WORST_CASE_MEALS : meals;
+    if (!useWorstCase) {
+      return source;
+    }
+
+    const queryLower = activeQuery.trim().toLowerCase();
+    return source.filter((item) => {
+      const matchesCategory =
+        selectedCategory === 'All' || item.strCategory === selectedCategory;
+      const matchesQuery =
+        !queryLower ||
+        item.strMeal.toLowerCase().includes(queryLower) ||
+        (item.strArea && item.strArea.toLowerCase().includes(queryLower));
+      return matchesCategory && matchesQuery;
+    });
+  }, [useWorstCase, meals, activeQuery, selectedCategory]);
+
+  const totalPages = Math.max(1, Math.ceil(effectiveMeals.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedMeals = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return effectiveMeals.slice(start, start + PAGE_SIZE);
+  }, [effectiveMeals, safePage]);
+
+  const formattedTotalIndex = useWorstCase
+    ? new Intl.NumberFormat('en-US').format(WORST_CASE_TOTAL_INDEX_COUNT)
+    : null;
 
   return (
-    <MainLayout>
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-gray-900 to-indigo-900 text-white">
-        <div className="absolute inset-0 bg-black opacity-50"></div>
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-20" 
-          style={{backgroundImage: "url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80')"}}
-        ></div>
-        
-        <div className="container mx-auto px-4 py-16 md:py-24 relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-400">
-              Discover Delicious Recipes from Around the World
-            </h1>
-            
-            <p className="text-lg md:text-xl text-gray-200 mb-10">
-              Explore thousands of recipes, save your favorites, and learn new cooking techniques.
-              Your culinary adventure starts here!
-            </p>
-            
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <SearchAndDebug
-                search={search}
-                setSearch={setSearch}
-                handleSearch={handleSearch}
-                debugMode={debugMode}
-                setDebugMode={setDebugMode}
-                apiCallInfo={apiCallInfo}
-                mealsCount={meals.length}
-                heading={heading}
-                error={error}
-                isLoading={isLoading}
-              />
+    <div>
+      <section className="border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
+                Culinary Recipe Catalog
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)]">
+                MealSearch
+              </h1>
+              <p className="mt-1.5 text-sm sm:text-base text-[var(--ink-muted)] max-w-2xl">
+                Search global dishes by name, filter by category, and save favorites directly in
+                your browser cookbook.
+              </p>
             </div>
-          </div>
-        </div>
-        
-        <div className="absolute bottom-0 left-0 right-0">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320">
-            <path fill="#111827" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,128C672,128,768,160,864,176C960,192,1056,192,1152,170.7C1248,149,1344,107,1392,85.3L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
-          </svg>
-        </div>
-      </section>
 
-      {/* Features Section */}
-      <section className="py-16 bg-gray-900">
-        <div className="container mx-auto px-4">
-          <h2 className="text-3xl font-bold text-center mb-12 text-white">Explore Our Features</h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Feature 1 */}
-            <div className="bg-gray-800 rounded-lg p-6 shadow-lg transform transition-all duration-300 hover:scale-105 hover:shadow-xl">
-              <div className="flex justify-center mb-4">
-                <svg className="w-16 h-16 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-center mb-2 text-white">Search Recipes</h3>
-              <p className="text-gray-300 text-center">
-                Search through our collection of thousands of recipes from around the world.
-                Find something delicious for any occasion.
-              </p>
-              <div className="mt-4 text-center">
-                <Link to="/" className="text-indigo-400 hover:text-indigo-300 font-medium">
-                  Start Searching →
+            {import.meta.env.DEV && (
+              <div className="flex items-center gap-2 shrink-0">
+                <SlidersHorizontal className="w-4 h-4 text-[var(--ink-muted)]" aria-hidden="true" />
+                <span className="text-xs font-mono text-[var(--ink-muted)]">QA dataset:</span>
+                <Link
+                  to={useWorstCase ? '/' : '/?data=worst'}
+                  className="inline-flex items-center px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
+                >
+                  {useWorstCase ? 'Live API' : 'Worst-case'}
                 </Link>
               </div>
-            </div>
-            
-            {/* Feature 2 */}
-            <div className="bg-gray-800 rounded-lg p-6 shadow-lg transform transition-all duration-300 hover:scale-105 hover:shadow-xl">
-              <div className="flex justify-center mb-4">
-                <svg className="w-16 h-16 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-center mb-2 text-white">Browse Categories</h3>
-              <p className="text-gray-300 text-center">
-                Explore recipes by categories like Breakfast, Vegetarian, Desserts and more. 
-                Discover new dishes by cuisine or ingredient.
-              </p>
-              <div className="mt-4 text-center">
-                <Link to="/categories" className="text-indigo-400 hover:text-indigo-300 font-medium">
-                  View Categories →
-                </Link>
-              </div>
-            </div>
-            
-            {/* Feature 3 */}
-            <div className="bg-gray-800 rounded-lg p-6 shadow-lg transform transition-all duration-300 hover:scale-105 hover:shadow-xl">
-              <div className="flex justify-center mb-4">
-                <svg className="w-16 h-16 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-center mb-2 text-white">Save Favorites</h3>
-              <p className="text-gray-300 text-center">
-                Create your personal collection of favorite recipes.
-                {!user ? "Sign up to save recipes you love." : "Your favorites are just a click away."}
-              </p>
-              <div className="mt-4 text-center">
-                <Link to={user ? "/favorites" : "/login"} className="text-indigo-400 hover:text-indigo-300 font-medium">
-                  {user ? "View Favorites →" : "Login to Save →"}
-                </Link>
-              </div>
-            </div>
+            )}
           </div>
-        </div>
-      </section>
-      
-      {/* Explore Cuisines Section */}
-      <section className="py-16 bg-gray-800">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-center justify-between mb-12">
-            <div className="md:w-1/2 mb-8 md:mb-0">
-              <h2 className="text-3xl font-bold mb-4 text-white">Explore Global Cuisines</h2>
-              <p className="text-gray-300 mb-6">
-                Take a culinary trip around the world with our diverse collection of recipes from different cuisines.
-                From Italian pasta to Thai curries, Indian masalas to Mexican tacos - discover authentic dishes from every corner of the globe.
-              </p>
-              <Link 
-                to="/cuisines" 
-                className="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors inline-flex items-center"
-              >
-                Browse Cuisines
-                <svg className="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-                </svg>
-              </Link>
-            </div>
-            <div className="md:w-1/2 grid grid-cols-2 gap-4">
-              <div className="rounded-lg overflow-hidden transform transition-transform hover:scale-105">
-                <img 
-                  src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80" 
-                  alt="Mediterranean cuisine" 
-                  className="w-full h-48 object-cover"
-                />
-              </div>
-              <div className="rounded-lg overflow-hidden transform transition-transform hover:scale-105">
-                <img 
-                  src="https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80" 
-                  alt="Asian cuisine" 
-                  className="w-full h-48 object-cover"
-                />
-              </div>
-              <div className="rounded-lg overflow-hidden transform transition-transform hover:scale-105">
-                <img 
-                  src="https://images.unsplash.com/photo-1506354666786-959d6d497f1a?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80" 
-                  alt="European cuisine" 
-                  className="w-full h-48 object-cover"
-                />
-              </div>
-              <div className="rounded-lg overflow-hidden transform transition-transform hover:scale-105">
-                <img 
-                  src="https://images.unsplash.com/photo-1464500840579-4afbfb740962?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80" 
-                  alt="American cuisine" 
-                  className="w-full h-48 object-cover"
-                />
-              </div>
-            </div>
+
+          <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <SearchForm
+              search={search}
+              setSearch={setSearch}
+              onSearchSubmit={handleSearchSubmit}
+              isSearching={isLoading}
+            />
+
+            <button
+              type="button"
+              onClick={handleShuffle}
+              disabled={isLoading || useWorstCase}
+              className="inline-flex items-center justify-center gap-2 min-w-[7.5rem] min-h-[2.75rem] px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50 transition-colors cursor-pointer active:scale-[0.98]"
+            >
+              <Shuffle className="w-4 h-4" aria-hidden="true" />
+              <span>Shuffle</span>
+            </button>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Quick category filter"
+            className="mt-4 flex flex-wrap items-center gap-1.5"
+          >
+            {QUICK_CATEGORIES.map((category) => {
+              const selected = selectedCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => handleCategorySelect(category)}
+                  aria-pressed={selected}
+                  className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
+                      : 'bg-[var(--surface)] text-[var(--ink-muted)] border-[var(--border)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)]'
+                  }`}
+                >
+                  {category}
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Meal Results Section */}
-      <section className="py-16 bg-gray-900">
-        <div className="container mx-auto px-4">
-          <h2 className="text-3xl font-bold text-center mb-4 text-white">
-            {search ? heading : "Popular Recipes"}
-          </h2>
-          
-          {error && (
-            <div className="text-center text-red-500 font-bold mb-4 p-2 rounded border border-red-300 bg-red-50">
-              {error}
-            </div>
-          )}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+        {isFallback && !useWorstCase && (
+          <div
+            role="status"
+            className="mb-5 flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--ink)]"
+          >
+            <Info className="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Live API unreachable — showing built-in culinary catalog entries.
+            </span>
+          </div>
+        )}
 
-          {!search && (
-            <p className="text-center text-gray-400 mb-8">
-              Discover delicious recipes from our collection. Each day brings new inspiration for your kitchen!
-            </p>
-          )}
+        {error && (
+          <div
+            role="alert"
+            className="mb-6 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
+          >
+            {error}
+          </div>
+        )}
 
-          {isLoading ? (
-            <SkeletonLoader type="grid" count={12} />
-          ) : (
-            <>
-              {meals.length > 0 && (
-                <p className="text-center text-gray-400 mb-6">Found {meals.length} meals</p>
-              )}
-              
-              {meals.length === 0 && !isLoading && search && (
-                <div className="text-center py-12">
-                  <svg className="w-16 h-16 text-gray-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                  <p className="text-gray-400 text-lg">No meals found matching your search</p>
-                  <button 
-                    onClick={() => fetchRandomMeals(12)} 
-                    className="mt-4 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
-                  >
-                    Show Random Meals
-                  </button>
-                </div>
-              )}
-              
-              <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {meals.map((meal) => (
-                  <MealCard key={meal.idMeal} meal={meal}/>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </section>
-      
-      {/* Call to Action */}
-      <section className="py-16 bg-gradient-to-r from-indigo-900 to-purple-900 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-20">
-          <div className="absolute inset-0 bg-repeat" style={{
-            backgroundImage: "url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0wIDBoNDB2NDBIMHoiLz48cGF0aCBkPSJNMTQuMzc0IDE1LjI0MkwwIDEwLjUzNnYxOC45MjhsMTQuMzc0LTQuNzA2VjE1LjI0MnptMTEuMjUyLjcwNEwxNC4zNzQgMTAuNTM2aDE1LjI1MmwtNCA1LjQxdi4wMDR6TTQuMDYgNS40MWwxMC4zMTQgNS4xMjZWMEg0LjA2djUuNDF6bTE1LjI1MiA1LjEyNkwyOS42MjYgNS40MVYwaC0xMC4zMXYxMC41MzZ6IiBmaWxsPSIjZmZmIi8+PC9nPjwvc3ZnPg==')",
-            backgroundSize: "40px 40px"
-          }}></div>
-        </div>
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-3xl md:text-4xl font-bold mb-6 text-white">
-              Ready to Start Your Culinary Adventure?
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-2xl font-bold text-[var(--ink)]">
+              {useWorstCase ? 'Stress-test catalog' : modeLabel}
             </h2>
-            <p className="text-lg text-gray-200 mb-8">
-              Join thousands of food enthusiasts who explore, cook, and share amazing recipes every day.
-              {!user ? " Create an account now to save your favorites!" : " Start exploring new recipes today!"}
-            </p>
-            <div className="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
-              {!user ? (
-                <>
-                  <Link to="/login" className="px-8 py-3 bg-white text-indigo-900 font-bold rounded-lg hover:bg-gray-200 transition-colors">
-                    Login Now
-                  </Link>
-                  <Link to="/" className="px-8 py-3 bg-transparent border-2 border-white text-white font-bold rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors">
-                    Explore Recipes
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link to="/favorites" className="px-8 py-3 bg-white text-indigo-900 font-bold rounded-lg hover:bg-gray-200 transition-colors">
-                    View Favorites
-                  </Link>
-                  <Link to="/categories" className="px-8 py-3 bg-transparent border-2 border-white text-white font-bold rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors">
-                    Browse Categories
-                  </Link>
-                </>
-              )}
-            </div>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono tabular-nums bg-[var(--surface-subtle)] text-[var(--ink-muted)] border border-[var(--border)]">
+              {formatRecipeCount(effectiveMeals.length)}
+            </span>
+            {formattedTotalIndex && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono tabular-nums bg-[var(--accent-soft)] text-[var(--accent)]">
+                Index: {formattedTotalIndex}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 text-sm">
+            <Link
+              to="/categories"
+              className="font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors"
+            >
+              All categories &rarr;
+            </Link>
+            <Link
+              to="/cuisines"
+              className="font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors"
+            >
+              By cuisine &rarr;
+            </Link>
           </div>
         </div>
+
+        {isLoading && !useWorstCase ? (
+          <SkeletonLoader type="grid" count={8} />
+        ) : paginatedMeals.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 enter-surface">
+              {paginatedMeals.map((meal, index) => (
+                <MealCard
+                  key={meal.idMeal}
+                  meal={meal}
+                  highlightText={activeQuery}
+                  priority={safePage === 1 && index < 2}
+                />
+              ))}
+            </div>
+
+            <Pagination
+              page={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              ariaLabel="Recipe pagination"
+            />
+          </>
+        ) : (
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 sm:p-10 text-center max-w-lg mx-auto">
+            <h3 className="font-display text-xl font-bold text-[var(--ink)]">
+              No matching recipes found
+            </h3>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">
+              Try another ingredient or dish name, or reset the active search and category filter.
+            </p>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+              <span>Reset search</span>
+            </button>
+          </div>
+        )}
       </section>
-    </MainLayout>
+    </div>
   );
 }

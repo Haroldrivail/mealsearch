@@ -1,103 +1,66 @@
-import React, { useEffect, useState } from 'react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { TOAST_TYPES } from '../contexts/ToastContext';
 
-export default function Toast({ toast, onRemove }) {
-  const [isExiting, setIsExiting] = useState(false);
-  
-  // Handle the animation before removing
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      setIsExiting(true);
-    }, toast.duration - 300); // Start exit animation 300ms before removal
+const VARIANT_MAP = {
+  [TOAST_TYPES.SUCCESS]: {
+    Icon: CheckCircle2,
+    accentClass: 'border-l-[var(--accent)] text-[var(--accent)]',
+  },
+  [TOAST_TYPES.ERROR]: {
+    Icon: AlertCircle,
+    accentClass: 'border-l-[var(--danger)] text-[var(--danger)]',
+  },
+  [TOAST_TYPES.WARNING]: {
+    Icon: AlertTriangle,
+    accentClass: 'border-l-[var(--signal)] text-[var(--signal)]',
+  },
+  [TOAST_TYPES.INFO]: {
+    Icon: Info,
+    accentClass: 'border-l-[var(--accent)] text-[var(--accent)]',
+  },
+};
 
-    return () => clearTimeout(timeoutId);
-  }, [toast.duration]);
+export default function Toast({ toast, onRemove, onPause, onResume }) {
+  const { Icon, accentClass } = VARIANT_MAP[toast.type] || VARIANT_MAP[TOAST_TYPES.INFO];
 
-  // Get the correct icon and color based on toast type
-  const getToastStyles = () => {
-    switch (toast.type) {
-      case TOAST_TYPES.SUCCESS:
-        return {
-          bgColor: 'bg-green-500',
-          icon: (
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
-            </svg>
-          ),
-        };
-      case TOAST_TYPES.ERROR:
-        return {
-          bgColor: 'bg-red-500',
-          icon: (
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          ),
-        };
-      case TOAST_TYPES.WARNING:
-        return {
-          bgColor: 'bg-yellow-500',
-          icon: (
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-            </svg>
-          ),
-        };
-      case TOAST_TYPES.INFO:
-      default:
-        return {
-          bgColor: 'bg-indigo-500',
-          icon: (
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-          ),
-        };
-    }
-  };
-
-  const { bgColor, icon } = getToastStyles();
-
-  const handleActionClick = () => {
-    if (toast.action?.onClick) {
-      toast.action.onClick();
-    }
+  const handleAction = () => {
+    toast.action?.onClick?.();
     onRemove(toast.id);
   };
 
   return (
-    <div 
-      className={`
-        flex items-center p-3 rounded-lg shadow-lg mb-2 text-white 
-        ${bgColor} ${isExiting ? 'animate-fade-out' : 'animate-slide-in'} 
-        min-w-[250px] max-w-md
-      `}
-      role="alert"
+    <div
+      role="status"
+      onMouseEnter={() => onPause?.(toast.id)}
+      onMouseLeave={() => onResume?.(toast.id)}
+      onFocus={() => onPause?.(toast.id)}
+      onBlur={() => onResume?.(toast.id)}
+      className={`pointer-events-auto flex items-start gap-3 w-full sm:w-auto sm:min-w-[18rem] max-w-sm rounded-lg border border-[var(--border)] border-l-4 ${accentClass} bg-[var(--surface)] px-3.5 py-3 shadow-[var(--shadow-elevated)] animate-toast-in`}
     >
-      <div className="flex-shrink-0 mr-2">
-        {icon}
-      </div>
-      <div className="flex-1">
-        <p>{toast.message}</p>
-        
-        {/* Action button */}
+      <Icon className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-[var(--ink)] [overflow-wrap:anywhere]">
+          {toast.message}
+        </p>
         {toast.action && (
-          <button 
-            onClick={handleActionClick}
-            className="mt-1 px-3 py-1 bg-white bg-opacity-25 hover:bg-opacity-40 rounded text-sm font-medium transition-colors duration-200"
+          <button
+            type="button"
+            onClick={handleAction}
+            className="mt-1.5 inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer"
           >
             {toast.action.text}
           </button>
         )}
       </div>
-      <button 
+
+      <button
+        type="button"
         onClick={() => onRemove(toast.id)}
-        className="ml-2 bg-transparent text-current opacity-75 hover:opacity-100 focus:outline-none"
-        aria-label="Close"
+        aria-label="Dismiss notification"
+        className="inline-flex items-center justify-center w-7 h-7 rounded text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors shrink-0 cursor-pointer"
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-        </svg>
+        <X className="w-4 h-4" aria-hidden="true" />
       </button>
     </div>
   );

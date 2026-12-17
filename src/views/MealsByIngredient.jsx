@@ -1,182 +1,148 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import MainLayout from '../layouts/MainLayout';
-import SkeletonLoader from '../components/SkeletonLoader';
 import DetailedSkeletonLoader from '../components/DetailedSkeletonLoader';
-import MealCard from '../components/MealCard';
 import FullIngredientCard from '../components/FullIngredientCard';
-import { fetchWithRetry, getIngredientDetails } from '../utils/api';
+import MealCard from '../components/MealCard';
+import Pagination from '../components/Pagination';
+import SkeletonLoader from '../components/SkeletonLoader';
+import { fetchMealsByIngredient } from '../utils/api';
 
-// Access the API base URL from environment variables
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+const PAGE_SIZE = 12;
 
 export default function MealsByIngredient() {
   const { ingredient } = useParams();
+  const decodedIngredient = decodeURIComponent(ingredient || '');
   const [ingredientDetails, setIngredientDetails] = useState(null);
   const [meals, setMeals] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [sortBy, setSortBy] = useState('default'); // New state for sorting
+  const [sortBy, setSortBy] = useState('default');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
+    const controller = new AbortController();
+
+    fetchMealsByIngredient(decodedIngredient, { signal: controller.signal })
+      .then((result) => {
+        setIngredientDetails(result.ingredientDetails);
+        setMeals(result.meals);
+        setPage(1);
         setError(null);
-        setIsLoading(true);
-        
-        if (!apiBaseUrl) {
-          throw new Error("API base URL is not defined. Check your .env configuration.");
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          setError(err.message || 'Unable to load ingredient recipes.');
         }
-        
-        // Fetch accurate ingredient details including description
-        const detailedIngredient = await getIngredientDetails(ingredient, apiBaseUrl);
-        setIngredientDetails(detailedIngredient);
-        
-        // Fetch meals by ingredient using the proper URL format
-        const apiUrl = `${apiBaseUrl}filter.php?i=${encodeURIComponent(ingredient)}`;
-        console.log("Preparing to fetch from:", apiUrl);
-        
-        const mealsData = await fetchWithRetry(apiUrl);
-        console.log("Meals data received:", mealsData);
-        
-        if (mealsData && mealsData.meals) {
-          // For each meal we need to fetch the full details to get instructions
-          const mealsWithDetails = await Promise.all(
-            mealsData.meals.map(async (meal) => {
-              try {
-                // Fetch full meal details by ID
-                const mealDetailsData = await fetchWithRetry(
-                  `${apiBaseUrl}lookup.php?i=${meal.idMeal}`
-                );
-                
-                if (mealDetailsData && mealDetailsData.meals && mealDetailsData.meals[0]) {
-                  // Return meal with full details
-                  return mealDetailsData.meals[0];
-                }
-                // If we couldn't get details, return the original meal
-                return meal;
-              } catch (err) {
-                console.warn(`Couldn't fetch details for meal: ${meal.strMeal}`, err);
-                return meal;
-              }
-            })
-          );
-          
-          setMeals(mealsWithDetails);
-          
-          // If we have meals, we can verify this is a valid ingredient
-          if (!detailedIngredient.strDescription || detailedIngredient.strDescription.includes("is a culinary ingredient")) {
-            // The description is generic, so we may not have proper details
-            // We could enhance the description by mentioning what meals it's used in
-            const mealsList = mealsWithDetails.slice(0, 3).map(meal => meal.strMeal).join(", ");
-            setIngredientDetails({
-              ...detailedIngredient,
-              strDescription: `${detailedIngredient.strIngredient} is used in various recipes including ${mealsList}${mealsWithDetails.length > 3 ? " and more" : ""}.`,
-            });
-          }
-        } else {
-          console.log("No meals found in response");
-          setMeals([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
         }
-      } catch (error) {
-        console.error("Error fetching ingredient data:", error);
-        setError(`Failed to load ingredient information: ${error.message}`);
-        setMeals([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+      });
 
-    fetchData();
-  }, [ingredient]);
+    return () => controller.abort();
+  }, [decodedIngredient]);
 
-  // New function to sort meals
-  const sortedMeals = () => {
-    switch(sortBy) {
-      case 'name-asc':
-        return [...meals].sort((a, b) => a.strMeal.localeCompare(b.strMeal));
-      case 'name-desc':
-        return [...meals].sort((a, b) => b.strMeal.localeCompare(a.strMeal));
-      default:
-        return meals;
+  const sortedMeals = useMemo(() => {
+    if (sortBy === 'name-asc') {
+      return [...meals].sort((a, b) => a.strMeal.localeCompare(b.strMeal));
     }
-  };
+    if (sortBy === 'name-desc') {
+      return [...meals].sort((a, b) => b.strMeal.localeCompare(a.strMeal));
+    }
+    return meals;
+  }, [meals, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedMeals.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedMeals = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return sortedMeals.slice(start, start + PAGE_SIZE);
+  }, [sortedMeals, safePage]);
+
+  const headingName = ingredientDetails?.strIngredient || decodedIngredient;
 
   return (
-    <MainLayout>
-      <div className="container mx-auto p-4">
-        <h1 className="text-3xl font-bold text-center mb-6">
-          {isLoading ? "Loading..." : `${ingredientDetails?.strIngredient || ingredient} Details`}
-        </h1>
-        
-        {error && (
-          <div className="text-center text-red-500 font-bold mb-4 p-2 rounded border border-red-300 bg-red-50">
-            {error}
-          </div>
-        )}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
+        <div>
+          <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
+            By Ingredient
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)] [overflow-wrap:anywhere]">
+            {headingName}
+          </h1>
+        </div>
 
-        {isLoading ? (
-          <>
-            <div className="mb-8">
-              <DetailedSkeletonLoader type="ingredient" />
-            </div>
-            <h2 className="text-2xl font-bold text-center mb-4">
-              Meals with this ingredient
-            </h2>
-            <SkeletonLoader type="grid" count={8} />
-          </>
-        ) : (
-          <>
-            {ingredientDetails && (
-              <div className="mb-8">
-                <FullIngredientCard ingredient={ingredientDetails} />
+        <div className="flex items-center gap-2.5">
+          <label htmlFor="ingredient-sort" className="text-sm font-medium text-[var(--ink-muted)]">
+            Sort
+          </label>
+          <select
+            id="ingredient-sort"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              setPage(1);
+            }}
+            className="min-h-[2.5rem] px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-medium text-[var(--ink)] cursor-pointer"
+          >
+            <option value="default">Default order</option>
+            <option value="name-asc">Name (A–Z)</option>
+            <option value="name-desc">Name (Z–A)</option>
+          </select>
+        </div>
+      </header>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
+        >
+          {error}
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="space-y-6">
+          <DetailedSkeletonLoader type="ingredient" />
+          <SkeletonLoader type="grid" count={8} />
+        </div>
+      ) : (
+        <>
+          {ingredientDetails && <FullIngredientCard ingredient={ingredientDetails} />}
+
+          <p className="text-sm font-mono tabular-nums text-[var(--ink-muted)]">
+            {new Intl.NumberFormat('en-US').format(sortedMeals.length)}{' '}
+            {sortedMeals.length === 1 ? 'recipe' : 'recipes'} featuring {headingName}
+          </p>
+
+          {paginatedMeals.length > 0 ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 enter-surface">
+                {paginatedMeals.map((meal, index) => (
+                  <MealCard
+                    key={meal.idMeal}
+                    meal={meal}
+                    highlightText={headingName}
+                    priority={safePage === 1 && index < 2}
+                  />
+                ))}
               </div>
-            )}
-
-            <h2 className="text-2xl font-bold text-center mb-4">
-              Meals with {ingredientDetails?.strIngredient || ingredient}
-            </h2>
-            
-            {meals.length > 0 ? (
-              <>
-                <div className="flex justify-between items-center mb-6">
-                  <p className="text-gray-400">
-                    Found {meals.length} meals using {ingredientDetails?.strIngredient || ingredient}
-                  </p>
-                  
-                  {/* Add sort controls */}
-                  <div className="flex items-center">
-                    <span className="mr-2 text-gray-400">Sort by:</span>
-                    <select 
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                      className="bg-gray-700 text-white rounded px-2 py-1 border border-gray-600"
-                    >
-                      <option value="default">Default</option>
-                      <option value="name-asc">Name (A-Z)</option>
-                      <option value="name-desc">Name (Z-A)</option>
-                    </select>
-                  </div>
-                </div>
-                
-                <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {sortedMeals().map(meal => (
-                    <MealCard 
-                      key={meal.idMeal} 
-                      meal={meal} 
-                      highlightText={ingredientDetails?.strIngredient}
-                    />
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p className="text-center text-gray-500">
-                No meals found with this ingredient. Try searching for a different ingredient.
-              </p>
-            )}
-          </>
-        )}
-      </div>
-    </MainLayout>
+              <Pagination
+                page={safePage}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                ariaLabel="Ingredient recipes pagination"
+              />
+            </>
+          ) : (
+            <p className="text-sm text-[var(--ink-muted)]">
+              No recipes found with {headingName}.
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }

@@ -1,41 +1,42 @@
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { UtensilsCrossed } from 'lucide-react';
+import { getIngredientThumbUrl } from '../utils/api';
 
-// Ingredient Card component
 export default function IngredientCard({ ingredient }) {
-  const navigate = useNavigate();
-  
-  const handleClick = () => {
-    navigate(`/ingredient/${encodeURIComponent(ingredient.strIngredient)}`);
-  };
+  const [imgFailed, setImgFailed] = useState(false);
+  const name = ingredient?.strIngredient || '';
 
   return (
-    <div 
-      className="bg-gray-800 shadow-lg rounded-lg overflow-hidden cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-2 group"
-      onClick={handleClick}
-    >
-      <div className="relative overflow-hidden">
-        <img
-          className="w-full h-48 object-contain transform transition-transform duration-500 group-hover:scale-110"
-          src={`https://www.themealdb.com/images/ingredients/${ingredient.strIngredient}.png`}
-          alt={ingredient.strIngredient}
-          onError={({ currentTarget }) => {
-            currentTarget.onerror = null;
-            currentTarget.src = 'https://www.themealdb.com/images/ingredients/placeholder.png';
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 to-transparent opacity-60"></div>
+    <article className="card-interactive flex flex-col overflow-hidden h-full">
+      <div className="aspect-square w-full bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-center p-4">
+        {!imgFailed && name ? (
+          <img
+            src={getIngredientThumbUrl(name)}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-contain"
+          />
+        ) : (
+          <UtensilsCrossed className="w-10 h-10 text-[var(--ink-muted)]" aria-hidden="true" />
+        )}
       </div>
-      <div className="p-4">
-        <h2 className="text-xl font-bold text-white group-hover:text-indigo-400 transition-colors">
-          {ingredient.strIngredient}
+
+      <div className="p-4 flex flex-col flex-1 gap-1.5">
+        <h2 className="font-display text-lg font-bold text-[var(--ink)] [overflow-wrap:anywhere] line-clamp-2">
+          <Link
+            to={`/ingredient/${encodeURIComponent(name)}`}
+            className="card-link hover:text-[var(--accent)]"
+          >
+            {name}
+          </Link>
         </h2>
-        <div className="mt-3 flex items-center text-indigo-400 text-sm font-medium opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
-          <span>View recipes</span>
-          <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-          </svg>
-        </div>
+        <span className="mt-auto pt-1 text-xs font-semibold text-[var(--accent)]">
+          Browse recipes &rarr;
+        </span>
       </div>
-    </div>
-  )
+    </article>
+  );
 }
