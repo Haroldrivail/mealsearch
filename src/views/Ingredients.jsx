@@ -1,217 +1,214 @@
-import React, { useState, useEffect } from 'react'
-import MainLayout from '../layouts/MainLayout'
-import LoadingIndicator from '../components/LoadingIndicator'
+import { useEffect, useMemo, useState } from 'react';
+import { RotateCcw, Search, X } from 'lucide-react';
 import IngredientCard from '../components/IngredientCard';
-import { fetchWithRetry } from '../utils/api'
+import LoadingIndicator from '../components/LoadingIndicator';
+import Pagination from '../components/Pagination';
+import { fetchIngredients } from '../utils/api';
 
-// Access the API base URL from environment variables
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+const ALPHABET = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
+const PAGE_SIZE = 24;
 
 export default function Ingredients() {
   const [ingredients, setIngredients] = useState([]);
-  const [filteredIngredients, setFilteredIngredients] = useState([]);
   const [filterText, setFilterText] = useState('');
   const [alphabetFilter, setAlphabetFilter] = useState('');
+  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const alphabet = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
-
   useEffect(() => {
-    const fetchIngredients = async () => {
-      try {
-        setError(null);
-        setIsLoading(true);
-        
-        if (!apiBaseUrl) {
-          throw new Error("API base URL is not defined. Check your .env configuration.");
-        }
-        
-        const data = await fetchWithRetry(`${apiBaseUrl}/list.php?i=list`);
-        
-        if (data.meals) {
-          setIngredients(data.meals);
-          setFilteredIngredients(data.meals);
-        } else {
-          throw new Error("No ingredients found");
-        }
-      } catch (error) {
-        console.error("Error fetching ingredients:", error);
-        setError(`Failed to load ingredients: ${error.message}`);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    const controller = new AbortController();
 
-    fetchIngredients();
+    fetchIngredients({ signal: controller.signal })
+      .then((result) => {
+        setIngredients(result.ingredients);
+        setError(null);
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          setError(err.message || 'Unable to load ingredients.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    let filtered = [...ingredients];
-    
-    if (filterText.trim()) {
-      filtered = filtered.filter(ingredient => 
-        ingredient.strIngredient.toLowerCase().includes(filterText.toLowerCase())
-      );
-    }
-    
-    if (alphabetFilter) {
-      filtered = filtered.filter(ingredient => 
-        ingredient.strIngredient.toLowerCase().startsWith(alphabetFilter.toLowerCase())
-      );
-    }
-    
-    setFilteredIngredients(filtered);
-  }, [filterText, alphabetFilter, ingredients]);
+  const filteredIngredients = useMemo(() => {
+    const query = filterText.trim().toLowerCase();
+    const letter = alphabetFilter.toLowerCase();
 
-  const handleFilterChange = (e) => {
-    setFilterText(e.target.value);
-  };
+    return ingredients.filter((item) => {
+      const name = (item.strIngredient || '').toLowerCase();
+      if (query && !name.includes(query)) return false;
+      if (letter && !name.startsWith(letter)) return false;
+      return true;
+    });
+  }, [ingredients, filterText, alphabetFilter]);
 
-  const handleAlphabetFilter = (letter) => {
-    setAlphabetFilter(current => current === letter ? '' : letter);
-  };
+  const totalPages = Math.max(1, Math.ceil(filteredIngredients.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedIngredients = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredIngredients.slice(start, start + PAGE_SIZE);
+  }, [filteredIngredients, safePage]);
 
-  const clearFilters = () => {
+  const handleClear = () => {
     setFilterText('');
     setAlphabetFilter('');
+    setPage(1);
   };
 
   return (
-    <MainLayout>
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-gray-900 to-indigo-900 text-white py-16">
-        <div className="absolute inset-0 bg-black opacity-50"></div>
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-20" 
-          style={{backgroundImage: "url('https://images.unsplash.com/photo-1606914501449-5a96b6ce24ca?ixlib=rb-4.0.3&auto=format&fit=crop&w=1500&q=80')"}}
-        ></div>
-        
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-400">
+    <div>
+      <section className="border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
+              Pantry Directory
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)]">
               Cooking Ingredients
             </h1>
-            
-            <p className="text-lg md:text-xl text-gray-200 mb-4">
-              Discover recipes by ingredients and learn about their culinary uses
+            <p className="mt-1.5 text-sm sm:text-base text-[var(--ink-muted)] max-w-2xl">
+              Search by ingredient name or filter alphabetically to find matching recipes.
             </p>
           </div>
-        </div>
-        
-        <div className="absolute bottom-0 left-0 right-0">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320">
-            <path fill="#111827" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,128C672,128,768,160,864,176C960,192,1056,192,1152,170.7C1248,149,1344,107,1392,85.3L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
-          </svg>
+
+          <div className="relative w-full sm:w-72">
+            <label htmlFor="ingredient-filter-input" className="sr-only">
+              Filter ingredients
+            </label>
+            <Search
+              className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              id="ingredient-filter-input"
+              type="search"
+              value={filterText}
+              onChange={(e) => {
+                setFilterText(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Filter ingredients…"
+              className="w-full min-h-[2.625rem] pl-10 pr-9 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
+            />
+            {(filterText || alphabetFilter) && (
+              <button
+                type="button"
+                onClick={handleClear}
+                aria-label="Clear ingredient filters"
+                className="inline-flex items-center justify-center w-7 h-7 rounded text-[var(--ink-muted)] hover:text-[var(--ink)] absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
       </section>
-      
-      <div className="container mx-auto p-4 py-12 bg-gray-900">
+
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         {error && (
-          <div className="text-center text-red-500 font-bold mb-8 p-4 rounded border border-red-300 bg-red-50 bg-opacity-10 max-w-3xl mx-auto">
+          <div
+            role="alert"
+            className="rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
+          >
             {error}
           </div>
         )}
 
         {isLoading ? (
-          <LoadingIndicator />
+          <LoadingIndicator label="Loading pantry ingredients…" />
         ) : (
           <>
-            {ingredients.length > 0 ? (
-              <>
-                <div className="text-center mb-12">
-                  <p className="text-gray-400 text-lg mb-8">
-                    Browse our collection of ingredients used in various recipes. Find inspiration for your next meal!
-                  </p>
-                  <div className="h-1 w-24 bg-indigo-600 mx-auto rounded"></div>
-                </div>
-                
-                <div className="max-w-md mx-auto mb-10">
-                  <div className="relative bg-gray-800 rounded-lg shadow-lg overflow-hidden">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                      </svg>
-                    </div>
-                    <input
-                      type="text"
-                      value={filterText}
-                      onChange={handleFilterChange}
-                      placeholder="Filter ingredients..."
-                      className="w-full p-4 pl-10 pr-10 bg-gray-800 border border-gray-700 focus:border-indigo-500 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-30 transition-all duration-200"
-                    />
-                    {(filterText || alphabetFilter) && (
-                      <button 
-                        onClick={clearFilters} 
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-white"
-                      >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-                        </svg>
-                      </button>
-                    )}
-                  </div>
-                </div>
-                
-                <div className="flex flex-wrap justify-center gap-2 mb-10 p-4 bg-gray-800 rounded-lg max-w-4xl mx-auto shadow-lg">
-                  <button 
-                    onClick={() => setAlphabetFilter('')}
-                    className={`w-9 h-9 flex items-center justify-center rounded-full ${
-                      alphabetFilter === '' 
-                        ? 'bg-indigo-600 text-white' 
-                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                    } transition-all duration-200`}
+            <div
+              role="group"
+              aria-label="Alphabetical ingredient filter"
+              className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setAlphabetFilter('');
+                  setPage(1);
+                }}
+                aria-pressed={alphabetFilter === ''}
+                className={`px-3 h-9 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer ${
+                  alphabetFilter === ''
+                    ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
+                    : 'bg-[var(--surface-subtle)] text-[var(--ink-muted)] border-[var(--border)] hover:text-[var(--ink)]'
+                }`}
+              >
+                ALL
+              </button>
+              {ALPHABET.map((letter) => {
+                const selected = alphabetFilter === letter;
+                return (
+                  <button
+                    key={letter}
+                    type="button"
+                    onClick={() => {
+                      setAlphabetFilter((current) => (current === letter ? '' : letter));
+                      setPage(1);
+                    }}
+                    aria-pressed={selected}
+                    className={`w-9 h-9 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-[var(--accent)] text-[var(--accent-ink)] border-[var(--accent)]'
+                        : 'bg-[var(--surface)] text-[var(--ink-muted)] border-[var(--border)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)]'
+                    }`}
                   >
-                    All
+                    {letter}
                   </button>
-                  {alphabet.map(letter => (
-                    <button 
-                      key={letter} 
-                      onClick={() => handleAlphabetFilter(letter)}
-                      className={`w-9 h-9 flex items-center justify-center rounded-full ${
-                        alphabetFilter === letter 
-                          ? 'bg-indigo-600 text-white' 
-                          : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                      } transition-all duration-200`}
-                    >
-                      {letter}
-                    </button>
+                );
+              })}
+            </div>
+
+            <p className="text-sm font-mono tabular-nums text-[var(--ink-muted)]">
+              Showing {new Intl.NumberFormat('en-US').format(filteredIngredients.length)} of{' '}
+              {new Intl.NumberFormat('en-US').format(ingredients.length)} ingredients
+            </p>
+
+            {paginatedIngredients.length > 0 ? (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 enter-surface">
+                  {paginatedIngredients.map((ingredient) => (
+                    <IngredientCard
+                      key={ingredient.idIngredient || ingredient.strIngredient}
+                      ingredient={ingredient}
+                    />
                   ))}
                 </div>
-                
-                <div className="text-center text-gray-400 mb-8 p-2 bg-gray-800 bg-opacity-50 rounded-lg inline-block mx-auto">
-                  Showing {filteredIngredients.length} of {ingredients.length} ingredients
-                  {filterText && <span> for text "{filterText}"</span>}
-                  {alphabetFilter && <span> starting with "{alphabetFilter}"</span>}
-                </div>
-                
-                {filteredIngredients.length > 0 ? (
-                  <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {filteredIngredients.map((ingredient, index) => (
-                      <IngredientCard key={index} ingredient={ingredient} />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-12 bg-gray-800 rounded-lg max-w-xl mx-auto shadow-lg">
-                    <svg className="w-16 h-16 text-gray-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    <p className="text-gray-400 text-xl mb-6">No ingredients match your filters</p>
-                    <button 
-                      onClick={clearFilters}
-                      className="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 cursor-pointer transition-colors transform hover:scale-105"
-                    >
-                      Clear All Filters
-                    </button>
-                  </div>
-                )}
+                <Pagination
+                  page={safePage}
+                  totalPages={totalPages}
+                  onPageChange={setPage}
+                  ariaLabel="Ingredients pagination"
+                />
               </>
             ) : (
-              <p className="text-center text-gray-500">No ingredients found</p>
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 text-center max-w-md mx-auto">
+                <p className="text-base font-semibold text-[var(--ink)]">
+                  No ingredients match your filters
+                </p>
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                  <span>Clear filters</span>
+                </button>
+              </div>
             )}
           </>
         )}
-      </div>
-    </MainLayout>
+      </section>
+    </div>
   );
 }

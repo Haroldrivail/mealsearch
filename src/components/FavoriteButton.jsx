@@ -1,63 +1,48 @@
-import React, { useState } from 'react';
+import { Heart } from 'lucide-react';
 import { useFavorites } from '../contexts/FavoritesContext';
-import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
 import { useToast } from '../contexts/ToastContext';
 
 export default function FavoriteButton({ meal, className = '' }) {
   const { isFavorite, toggleFavorite } = useFavorites();
-  const { user } = useAuth();
-  const navigate = useNavigate();
   const toast = useToast();
-  const [isAnimating, setIsAnimating] = useState(false);
-  
+
+  if (!meal?.idMeal) return null;
+
   const isMealFavorite = isFavorite(meal.idMeal);
-  
-  const handleFavoriteClick = (e) => {
-    e.stopPropagation();
-    
-    // Add animation regardless of login state
-    setIsAnimating(true);
-    setTimeout(() => setIsAnimating(false), 300);
-    
-    if (!user) {
-      // Enhanced toast with login action button
-      toast.info('Please log in to save favorites', {
-        duration: 5000,
-        action: {
-          text: 'Login Now',
-          onClick: () => navigate('/login', { state: { from: location } })
-        }
-      });
-      return;
-    }
-    
-    const success = toggleFavorite(meal);
-    
-    if (success) {
-      if (isMealFavorite) {
-        toast.success(`Removed ${meal.strMeal} from favorites`, { duration: 2000 });
-      } else {
-        toast.success(`Added ${meal.strMeal} to favorites`, { duration: 2000 });
-      }
+
+  const handleClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const nowSaved = toggleFavorite(meal);
+    if (nowSaved) {
+      toast?.success(`Saved "${meal.strMeal}" to Favorites`, { duration: 2400 });
+    } else {
+      toast?.info(`Removed "${meal.strMeal}" from Favorites`, { duration: 2200 });
     }
   };
-  
+
   return (
-    <button 
-      className={`p-2 rounded-full cursor-pointer focus:outline-none ${className} transition-transform ${isAnimating ? 'scale-125' : ''}`}
-      onClick={handleFavoriteClick}
-      aria-label={isMealFavorite ? 'Remove from favorites' : 'Add to favorites'}
+    <button
+      type="button"
+      onClick={handleClick}
+      aria-pressed={isMealFavorite}
+      aria-label={
+        isMealFavorite
+          ? `Remove ${meal.strMeal} from favorites`
+          : `Save ${meal.strMeal} to favorites`
+      }
+      title={isMealFavorite ? 'Remove from favorites' : 'Save to favorites'}
+      className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-all duration-150 cursor-pointer active:scale-[0.94] ${
+        isMealFavorite
+          ? 'bg-[var(--danger-soft)] border-[var(--danger)]/40 text-[var(--danger)]'
+          : 'bg-[var(--surface)]/95 border-[var(--border)] text-[var(--ink-muted)] hover:text-[var(--danger)] hover:border-[var(--danger)]/40'
+      } ${className}`}
     >
-      {isMealFavorite ? (
-        <svg className="w-6 h-6 text-red-500 fill-current" viewBox="0 0 24 24">
-          <path d="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z" />
-        </svg>
-      ) : (
-        <svg className="w-6 h-6 text-gray-400 hover:text-red-500 transition-colors duration-200" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2">
-          <path d="M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z" />
-        </svg>
-      )}
+      <Heart
+        className={`w-4 h-4 ${isMealFavorite ? 'fill-current' : ''}`}
+        aria-hidden="true"
+      />
     </button>
   );
 }

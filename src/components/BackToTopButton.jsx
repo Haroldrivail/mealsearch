@@ -1,90 +1,41 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
 
 export default function BackToTopButton() {
   const [isVisible, setIsVisible] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
 
-  // Show button and calculate scroll progress
   useEffect(() => {
-    const handleScroll = () => {
-      // Show button after scrolling down 300px
-      const scrollY = window.scrollY;
-      setIsVisible(scrollY > 300);
-      
-      // Calculate scroll progress (0 to 100)
-      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = totalHeight > 0 ? (scrollY / totalHeight) * 100 : 0;
-      setScrollProgress(progress);
+    const onScroll = () => {
+      setIsVisible(window.scrollY > 360);
     };
 
-    window.addEventListener('scroll', handleScroll);
-
-    // Clean up the event listener when component unmounts
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Scroll to top function
+  if (!isVisible) return null;
+
   const scrollToTop = () => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({
       top: 0,
-      behavior: 'smooth'
+      behavior: prefersReduced ? 'auto' : 'smooth',
     });
   };
 
   return (
-    <>
-      {isVisible && (
-        <div className="fixed right-6 bottom-20 z-50">
-          {/* Circle progress indicator */}
-          <div 
-            className="relative w-12 h-12 cursor-pointer"
-            onClick={scrollToTop}
-          >
-            {/* Background circle */}
-            <svg className="w-12 h-12" viewBox="0 0 100 100">
-              <circle
-                cx="50"
-                cy="50"
-                r="45"
-                fill="#1F2937"
-                stroke="#4B5563"
-                strokeWidth="2"
-              />
-              {/* Progress circle */}
-              <circle
-                cx="50"
-                cy="50"
-                r="45"
-                fill="transparent"
-                stroke="#4F46E5"
-                strokeWidth="5"
-                strokeLinecap="round"
-                strokeDasharray={`${2 * Math.PI * 45}`}
-                strokeDashoffset={`${2 * Math.PI * 45 * (1 - scrollProgress / 100)}`}
-                transform="rotate(-90 50 50)"
-              />
-            </svg>
-            
-            {/* Arrow icon */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <svg
-                className="w-6 h-6 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M5 10l7-7m0 0l7 7m-7-7v18"
-                />
-              </svg>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    <button
+      type="button"
+      onClick={scrollToTop}
+      aria-label="Back to top"
+      title="Back to top"
+      className="fixed right-4 bottom-4 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-elevated)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer active:scale-[0.95]"
+      style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      <ArrowUp className="w-5 h-5" aria-hidden="true" />
+    </button>
   );
 }

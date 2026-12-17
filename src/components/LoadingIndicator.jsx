@@ -1,10 +1,14 @@
-import React from 'react';
+import { Loader2 } from 'lucide-react';
 
-export default function LoadingIndicator() {
+export default function LoadingIndicator({ label = 'Loading culinary catalog…' }) {
   return (
-    <div className="flex flex-col items-center justify-center py-10">
-      <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-indigo-500"></div>
-      <p className="mt-4 text-indigo-400 font-semibold">Loading...</p>
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex flex-col items-center justify-center py-14 gap-3 text-[var(--ink-muted)]"
+    >
+      <Loader2 className="w-8 h-8 text-[var(--accent)] animate-spin" aria-hidden="true" />
+      <p className="text-sm font-medium">{label}</p>
     </div>
   );
 }

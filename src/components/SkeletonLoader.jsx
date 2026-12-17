@@ -1,34 +1,36 @@
-import React from 'react';
-
 export function CardSkeleton() {
   return (
-    <div className="max-w-sm w-full bg-gray-800 shadow-lg rounded-lg overflow-hidden mx-auto m-4 animate-pulse">
-      <div className="w-full h-60 bg-gray-700"></div>
-      <div className="p-4">
-        <div className="h-6 bg-gray-700 rounded w-3/4 mb-4"></div>
-        <div className="h-4 bg-gray-700 rounded w-full mb-2"></div>
-        <div className="h-4 bg-gray-700 rounded w-5/6"></div>
+    <div
+      aria-hidden="true"
+      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden animate-pulse"
+    >
+      <div className="aspect-[4/3] w-full bg-[var(--surface-subtle)]" />
+      <div className="p-4 space-y-2.5">
+        <div className="flex gap-2">
+          <div className="h-5 w-16 rounded bg-[var(--surface-subtle)]" />
+          <div className="h-5 w-14 rounded bg-[var(--surface-subtle)]" />
+        </div>
+        <div className="h-5 w-4/5 rounded bg-[var(--surface-subtle)]" />
+        <div className="h-4 w-full rounded bg-[var(--surface-subtle)]" />
+        <div className="h-4 w-2/3 rounded bg-[var(--surface-subtle)]" />
       </div>
     </div>
   );
 }
 
-export function GridSkeleton({ count = 4 }) {
+export function GridSkeleton({ count = 8 }) {
   return (
-    <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-      {Array(count).fill().map((_, index) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      {Array.from({ length: count }, (_, index) => (
         <CardSkeleton key={index} />
       ))}
     </div>
   );
 }
 
-export default function SkeletonLoader({ type = 'grid', count = 4 }) {
-  switch (type) {
-    case 'card':
-      return <CardSkeleton />;
-    case 'grid':
-    default:
-      return <GridSkeleton count={count} />;
+export default function SkeletonLoader({ type = 'grid', count = 8 }) {
+  if (type === 'card') {
+    return <CardSkeleton />;
   }
+  return <GridSkeleton count={count} />;
 }

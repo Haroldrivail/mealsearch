@@ -1,165 +1,143 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AlertCircle, ArrowRight, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import MainLayout from '../layouts/MainLayout';
 
 export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
+  const [validationError, setValidationError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  
-  // Get the page the user was trying to visit and any context message
-  const from = location.state?.from?.pathname || '/';
+
+  const from = location.state?.from?.pathname || '/favorites';
   const contextMessage = location.state?.message;
-  
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
     if (!username.trim() || !password.trim()) {
-      setError('Username and password are required');
-      toast.error('Username and password are required');
+      setValidationError('Chef name and passcode are required.');
       return;
     }
-    
-    // Show loading state
-    setIsLoading(true);
-    
-    // Simulate network delay for better UX
-    setTimeout(() => {
-      // Attempt to login
-      const success = login(username, password);
-      
-      if (success) {
-        toast.success(`Welcome back, ${username}!`);
-        // Redirect to the page they were trying to visit
-        navigate(from, { replace: true });
-      } else {
-        setError('Invalid login credentials');
-        toast.error('Invalid login credentials');
-        setIsLoading(false);
-      }
-    }, 800);
-  };
-  
-  return (
-    <MainLayout>
-      <section className="relative bg-gradient-to-r from-gray-900 to-indigo-900 min-h-[calc(100vh-200px)] flex items-center justify-center px-4 py-12">
-        <div className="absolute inset-0 bg-black opacity-50"></div>
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-10" 
-          style={{backgroundImage: "url('https://images.unsplash.com/photo-1556909114-44e3e70034e2?ixlib=rb-4.0.3&auto=format&fit=crop&w=1500&q=80')"}}
-        ></div>
-        
-        <div className="w-full max-w-md relative z-10">
-          <div className="bg-gray-800 bg-opacity-80 backdrop-filter backdrop-blur-sm rounded-lg shadow-2xl overflow-hidden p-8 transform transition-all duration-300 hover:shadow-indigo-500/30">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-bold text-white mb-2">Welcome Back</h2>
-              <p className="text-gray-300">Sign in to access your favorite recipes</p>
-              
-              <div className="flex items-center justify-center my-6">
-                <div className="h-px bg-gray-700 w-full"></div>
-                <div className="text-gray-400 px-4">MealSearch</div>
-                <div className="h-px bg-gray-700 w-full"></div>
-              </div>
-            </div>
-            
-            {contextMessage && (
-              <div className="mb-6 p-4 bg-indigo-500 bg-opacity-20 border border-indigo-500 rounded-lg text-white text-center animate-pulse">
-                {contextMessage}
-              </div>
-            )}
-            
-            {error && (
-              <div className="mb-6 p-4 bg-red-500 bg-opacity-20 border border-red-500 rounded-lg text-red-400 text-center animate-shake">
-                {error}
-              </div>
-            )}
-            
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label htmlFor="username" className="block text-sm font-medium text-gray-300 mb-2">
-                  Username
-                </label>
-                <input
-                  id="username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  onFocus={() => setFocusedField('username')}
-                  onBlur={() => setFocusedField(null)}
-                  className={`w-full px-4 py-3 bg-gray-700 border rounded-lg text-white focus:outline-none input-focus-animation transition-all duration-200 
-                    ${focusedField === 'username' 
-                      ? 'border-indigo-500 ring-2 ring-indigo-300 ring-opacity-50' 
-                      : 'border-gray-600 hover:border-gray-500'}`}
-                  placeholder="Enter your username"
-                  disabled={isLoading}
-                />
-              </div>
-              
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-2">
-                  Password
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onFocus={() => setFocusedField('password')}
-                  onBlur={() => setFocusedField(null)}
-                  className={`w-full px-4 py-3 bg-gray-700 border rounded-lg text-white focus:outline-none input-focus-animation transition-all duration-200 
-                    ${focusedField === 'password' 
-                      ? 'border-indigo-500 ring-2 ring-indigo-300 ring-opacity-50' 
-                      : 'border-gray-600 hover:border-gray-500'}`}
-                  placeholder="Enter your password"
-                  disabled={isLoading}
-                />
-              </div>
-              
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  className="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg font-medium focus:outline-none button-press transition-all duration-300 transform hover:scale-105 active:scale-95 flex items-center justify-center"
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <>
-                      <svg className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      Signing In...
-                    </>
-                  ) : (
-                    'Sign In'
-                  )}
-                </button>
-              </div>
 
-              <div className="text-center mt-4">
-                <Link to="/" className="text-indigo-400 hover:text-indigo-300 text-sm">
-                  Forgot your password?
-                </Link>
-              </div>
-            </form>
-            
-            <div className="mt-8 text-center text-gray-400 border-t border-gray-700 pt-6">
-              <p>This is a demonstration. Use any username and password to login.</p>
-              <p className="mt-4 text-sm">
-                Don't have an account? <Link to="/" className="text-indigo-400 hover:text-indigo-300">Create one</Link>
-              </p>
-            </div>
+    const ok = login(username, password);
+    if (ok) {
+      setValidationError('');
+      toast?.success(`Signed in as ${username.trim()}`, { duration: 2400 });
+      navigate(from, { replace: true });
+    } else {
+      setValidationError('Unable to initialize local profile with those values.');
+    }
+  };
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-12 sm:py-16">
+      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 shadow-[var(--shadow-card)] enter-surface">
+        <div className="flex items-center gap-3 mb-5">
+          <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
+            <User className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)]">
+              Local Profile
+            </p>
+            <h1 className="font-display text-2xl font-bold text-[var(--ink)]">
+              Chef Sign In
+            </h1>
           </div>
         </div>
+
+        <p className="text-sm text-[var(--ink-muted)] mb-5">
+          Open a named browser cookbook profile so your saved recipes stay separate per chef. Data
+          remains locally in your browser.
+        </p>
+
+        {contextMessage && (
+          <div className="mb-4 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3.5 py-2.5 text-sm text-[var(--ink)]">
+            {contextMessage}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <div>
+            <label
+              htmlFor="chef-username"
+              className="block text-sm font-semibold text-[var(--ink)] mb-1.5"
+            >
+              Chef name
+            </label>
+            <input
+              id="chef-username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              enterKeyHint="next"
+              value={username}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                if (validationError) setValidationError('');
+              }}
+              placeholder="e.g., Harold"
+              className="w-full min-h-[2.75rem] px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="chef-passcode"
+              className="block text-sm font-semibold text-[var(--ink)] mb-1.5"
+            >
+              Local passcode
+            </label>
+            <input
+              id="chef-passcode"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              enterKeyHint="done"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (validationError) setValidationError('');
+              }}
+              placeholder="Any non-empty passcode"
+              className="w-full min-h-[2.75rem] px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
+            />
+          </div>
+
+          {/* Reserved fixed-height error container ensures 0px layout shift on validation errors */}
+          <div className="min-h-[2.75rem] flex items-start" aria-live="polite">
+            {validationError && (
+              <p
+                role="alert"
+                className="flex items-start gap-1.5 text-xs sm:text-sm font-medium text-[var(--danger)]"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{validationError}</span>
+              </p>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            className="w-full min-h-[2.75rem] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer active:scale-[0.98]"
+          >
+            <span>Open Chef Profile</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </form>
+
+        <div className="mt-6 pt-4 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--ink-muted)]">
+          <span>Demo browser storage only</span>
+          <Link to="/" className="font-semibold text-[var(--accent)] hover:underline">
+            Return to recipes
+          </Link>
+        </div>
       </section>
-    </MainLayout>
+    </div>
   );
 }

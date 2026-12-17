@@ -1,96 +1,114 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Play, UtensilsCrossed } from 'lucide-react';
 import FavoriteButton from './FavoriteButton';
 
-export default function MealCard({ meal, highlightText }) {
-    const navigate = useNavigate();
-    const CHARACTER_LIMIT = 100;
-    const [isHovered, setIsHovered] = useState(false);
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
-    const handleMealClick = () => {
-        navigate(`/meal/${meal.idMeal}`);
-    };
+function HighlightedTitle({ title, highlightText }) {
+  if (!highlightText || !title.toLowerCase().includes(highlightText.toLowerCase())) {
+    return title;
+  }
+  const safePattern = new RegExp(`(${escapeRegExp(highlightText)})`, 'gi');
+  const parts = title.split(safePattern);
 
-    // Function to check if the highlighted ingredient is in the meal title
-    const highlightIngredientInTitle = (title) => {
-        if (!highlightText || !title.toLowerCase().includes(highlightText.toLowerCase())) {
-            return title;
-        }
+  return parts.map((part, index) =>
+    part.toLowerCase() === highlightText.toLowerCase() ? (
+      <mark
+        key={`${part}-${index}`}
+        className="bg-[var(--accent-soft)] text-[var(--accent)] px-0.5 rounded"
+      >
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+}
 
-        const regex = new RegExp(`(${highlightText})`, 'gi');
-        const parts = title.split(regex);
+export default function MealCard({ meal, highlightText = '', priority = false }) {
+  const [imgFailed, setImgFailed] = useState(false);
 
-        return (
-            <>
-                {parts.map((part, i) =>
-                    part.toLowerCase() === highlightText.toLowerCase() ?
-                        <span key={i} className="text-indigo-400">{part}</span> :
-                        part
-                )}
-            </>
-        );
-    };
+  const excerpt = meal.strInstructions
+    ? meal.strInstructions.replace(/\s+/g, ' ').trim().slice(0, 110)
+    : '';
 
-    return (
-        <div
-            className={`max-w-sm w-full bg-gray-800 shadow-lg rounded-lg overflow-hidden mx-auto cursor-pointer m-4 relative
-                transition-all duration-300 ${isHovered ? 'transform scale-105 shadow-xl' : ''}`}
-            onClick={handleMealClick}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
-        >
-            <div className="relative">
-                <img
-                    className="w-full h-60 object-cover rounded-t-lg transition-transform duration-500"
-                    style={{ transform: isHovered ? 'scale(1.05)' : 'scale(1)' }}
-                    src={meal.strMealThumb}
-                    alt={meal.strMeal}
-                />
-                <div className="absolute top-2 right-2 flex space-x-1">
-                    {meal.strYoutube && (
-                        <a
-                            href={meal.strYoutube}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="w-10 h-10 flex items-center justify-center bg-red-600 rounded-full hover:bg-red-700 transition-colors duration-300 shadow-md transform hover:scale-110"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                viewBox="0 0 24 24"
-                                fill="white"
-                                className="w-4 h-4"
-                            >
-                                <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" />
-                            </svg>
-                        </a>
-                    )}
-                    <FavoriteButton meal={meal} className="bg-gray-800 bg-opacity-70" />
-                </div>
-                
-                {/* Category badge */}
-                {meal.strCategory && (
-                    <div className="absolute bottom-2 left-2">
-                        <span className="px-2 py-1 bg-indigo-600 bg-opacity-80 text-white text-xs rounded-full">
-                            {meal.strCategory}
-                        </span>
-                    </div>
-                )}
-            </div>
-            <div className="p-4">
-                <h2 className="text-2xl font-bold text-white">
-                    {highlightText ? highlightIngredientInTitle(meal.strMeal) : meal.strMeal}
-                </h2>
-                <p className="mt-2 text-gray-400">
-                    {meal.strInstructions
-                        ? `${meal.strInstructions.slice(0, CHARACTER_LIMIT)}${meal.strInstructions.length > CHARACTER_LIMIT ? '...' : ''}`
-                        : "No instructions available."}
-                </p>
-                
-                <div className={`mt-4 text-indigo-400 font-medium opacity-0 transform translate-y-4 transition-all duration-300 ${isHovered ? 'opacity-100 translate-y-0' : ''}`}>
-                    Click to view recipe
-                </div>
-            </div>
+  return (
+    <article className="card-interactive flex flex-col overflow-hidden h-full">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--surface-subtle)] border-b border-[var(--border)]">
+        {meal.strMealThumb && !imgFailed ? (
+          <img
+            src={meal.strMealThumb}
+            alt={meal.strMeal}
+            loading={priority ? undefined : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
+            decoding="async"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[var(--ink-muted)] p-4">
+            <UtensilsCrossed className="w-8 h-8" aria-hidden="true" />
+            <span className="text-xs font-medium">Recipe preview unavailable</span>
+          </div>
+        )}
+
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+          {meal.strYoutube && (
+            <a
+              href={meal.strYoutube}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Watch video tutorial for ${meal.strMeal}`}
+              title="Watch video on YouTube"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 text-[var(--signal)] hover:bg-[var(--signal)] hover:text-white transition-colors"
+            >
+              <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+            </a>
+          )}
+          <FavoriteButton meal={meal} />
         </div>
-    );
+      </div>
+
+      <div className="p-4 flex flex-col flex-1 gap-2">
+        {(meal.strCategory || meal.strArea) && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+            {meal.strCategory && (
+              <span className="px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)] font-medium">
+                {meal.strCategory}
+              </span>
+            )}
+            {meal.strArea && (
+              <span className="px-2 py-0.5 rounded bg-[var(--surface-subtle)] text-[var(--ink-muted)] border border-[var(--border)]">
+                {meal.strArea}
+              </span>
+            )}
+          </div>
+        )}
+
+        <h2 className="font-display text-lg font-bold leading-snug text-[var(--ink)] line-clamp-2 [overflow-wrap:anywhere]">
+          <Link to={`/meal/${meal.idMeal}`} className="card-link hover:text-[var(--accent)]">
+            <HighlightedTitle title={meal.strMeal} highlightText={highlightText} />
+          </Link>
+        </h2>
+
+        {excerpt ? (
+          <p className="text-sm text-[var(--ink-muted)] line-clamp-2 [overflow-wrap:anywhere]">
+            {excerpt}
+            {meal.strInstructions && meal.strInstructions.length > 110 ? '…' : ''}
+          </p>
+        ) : (
+          <p className="text-sm text-[var(--ink-muted)]">
+            Open recipe card for ingredients and preparation steps.
+          </p>
+        )}
+
+        <div className="mt-auto pt-2 text-xs font-semibold text-[var(--accent)]">
+          View recipe &rarr;
+        </div>
+      </div>
+    </article>
+  );
 }

@@ -1,142 +1,162 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import MainLayout from '../layouts/MainLayout';
+import { Globe, Search } from 'lucide-react';
 import LoadingIndicator from '../components/LoadingIndicator';
-import { fetchWithRetry } from '../utils/api';
+import { fetchAreas } from '../utils/api';
 
-// Access the API base URL from environment variables
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
-
-// Map of areas to their flag emoji or related icon
-const areaFlags = {
-  'American': '🇺🇸',
-  'British': '🇬🇧',
-  'Canadian': '🇨🇦',
-  'Chinese': '🇨🇳',
-  'Dutch': '🇳🇱',
-  'Egyptian': '🇪🇬',
-  'French': '🇫🇷',
-  'Greek': '🇬🇷',
-  'Indian': '🇮🇳',
-  'Irish': '🇮🇪',
-  'Italian': '🇮🇹',
-  'Jamaican': '🇯🇲',
-  'Japanese': '🇯🇵',
-  'Kenyan': '🇰🇪',
-  'Malaysian': '🇲🇾',
-  'Mexican': '🇲🇽',
-  'Moroccan': '🇲🇦',
-  'Polish': '🇵🇱',
-  'Portuguese': '🇵🇹',
-  'Russian': '🇷🇺',
-  'Spanish': '🇪🇸',
-  'Thai': '🇹🇭',
-  'Tunisian': '🇹🇳',
-  'Turkish': '🇹🇷',
-  'Vietnamese': '🇻🇳',
-  // Default for others
-  'Unknown': '🌍'
+const AREA_CODES = {
+  American: 'US',
+  British: 'GB',
+  Canadian: 'CA',
+  Chinese: 'CN',
+  Croatian: 'HR',
+  Dutch: 'NL',
+  Egyptian: 'EG',
+  Filipino: 'PH',
+  French: 'FR',
+  Greek: 'GR',
+  Indian: 'IN',
+  Irish: 'IE',
+  Italian: 'IT',
+  Jamaican: 'JM',
+  Japanese: 'JP',
+  Kenyan: 'KE',
+  Malaysian: 'MY',
+  Mexican: 'MX',
+  Moroccan: 'MA',
+  Norwegian: 'NO',
+  Polish: 'PL',
+  Portuguese: 'PT',
+  Russian: 'RU',
+  Spanish: 'ES',
+  Thai: 'TH',
+  Tunisian: 'TN',
+  Turkish: 'TR',
+  Ukrainian: 'UA',
+  Uruguayan: 'UY',
+  Vietnamese: 'VN',
 };
 
 export default function Areas() {
   const [areas, setAreas] = useState([]);
+  const [query, setQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const fetchAreas = async () => {
-      try {
-        setIsLoading(true);
+    const controller = new AbortController();
+
+    fetchAreas({ signal: controller.signal })
+      .then((result) => {
+        setAreas(result.areas);
         setError(null);
-
-        if (!apiBaseUrl) {
-          throw new Error("API base URL is not defined. Check your .env configuration.");
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          setError(err.message || 'Unable to load cuisines.');
         }
-
-        const data = await fetchWithRetry(`${apiBaseUrl}list.php?a=list`);
-
-        if (data && data.meals) {
-          setAreas(data.meals.map(area => area.strArea));
-        } else {
-          throw new Error("Areas not found");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
         }
-      } catch (error) {
-        console.error("Error fetching areas:", error);
-        setError(`Failed to load cuisine areas: ${error.message}`);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+      });
 
-    fetchAreas();
+    return () => controller.abort();
   }, []);
 
+  const filteredAreas = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return areas;
+    return areas.filter((area) => area.toLowerCase().includes(normalized));
+  }, [areas, query]);
+
   return (
-    <MainLayout>
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-gray-900 to-indigo-900 text-white py-16">
-        <div className="absolute inset-0 bg-black opacity-50"></div>
-        <div 
-          className="absolute inset-0 bg-cover bg-center opacity-20" 
-          style={{backgroundImage: "url('https://images.unsplash.com/photo-1498654896293-37aacf113fd9?ixlib=rb-4.0.3&auto=format&fit=crop&w=1500&q=80')"}}
-        ></div>
-        
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6 text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-400">
+    <div>
+      <section className="border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
+              Culinary Atlas
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)]">
               Global Cuisines
             </h1>
-            
-            <p className="text-lg md:text-xl text-gray-200 mb-4">
-              Explore traditional dishes from around the world
+            <p className="mt-1.5 text-sm sm:text-base text-[var(--ink-muted)] max-w-2xl">
+              Discover regional specialties and traditional culinary repertoires around the world.
             </p>
           </div>
-        </div>
-        
-        <div className="absolute bottom-0 left-0 right-0">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320">
-            <path fill="#111827" fillOpacity="1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,128C672,128,768,160,864,176C960,192,1056,192,1152,170.7C1248,149,1344,107,1392,85.3L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
-          </svg>
+
+          <div className="relative w-full sm:w-64">
+            <label htmlFor="cuisine-filter" className="sr-only">
+              Filter cuisines
+            </label>
+            <Search
+              className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              id="cuisine-filter"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter region…"
+              className="w-full min-h-[2.625rem] pl-10 pr-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
+            />
+          </div>
         </div>
       </section>
-        
-      <div className="container mx-auto p-4 py-12 bg-gray-900">
+
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         {error && (
-          <div className="text-center text-red-500 font-bold mb-8 p-4 rounded border border-red-300 bg-red-50 bg-opacity-10 max-w-3xl mx-auto">
+          <div
+            role="alert"
+            className="mb-6 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
+          >
             {error}
           </div>
         )}
 
         {isLoading ? (
-          <LoadingIndicator />
-        ) : (
-          <>
-            <div className="text-center mb-12">
-              <p className="text-gray-400 text-lg mb-8">
-                Discover authentic recipes from different countries and regions around the world.
-                Each cuisine offers unique flavors, ingredients and cooking traditions.
-              </p>
-              <div className="h-1 w-24 bg-indigo-600 mx-auto rounded"></div>
-            </div>
-          
-            <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-              {areas.map((area) => (
-                <Link 
-                  to={`/area/${encodeURIComponent(area)}`}
+          <LoadingIndicator label="Loading culinary regions…" />
+        ) : filteredAreas.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 enter-surface">
+            {filteredAreas.map((area) => {
+              const code = AREA_CODES[area] || area.slice(0, 2).toUpperCase();
+              return (
+                <article
                   key={area}
-                  className="bg-gray-800 rounded-lg overflow-hidden shadow-lg p-6 text-center transition-all duration-300 hover:-translate-y-2 hover:shadow-xl"
+                  className="card-interactive p-4 flex flex-col justify-between gap-3"
                 >
-                  <div className="text-5xl mb-3 transform transition-transform hover:scale-125 duration-300">
-                    {areaFlags[area] || areaFlags['Unknown']}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-mono text-sm font-bold">
+                      {code}
+                    </span>
+                    <Globe className="w-4 h-4 text-[var(--ink-muted)]" aria-hidden="true" />
                   </div>
-                  <h2 className="text-lg font-bold text-white">{area}</h2>
-                  <div className="mt-3 w-12 h-1 bg-indigo-600 mx-auto rounded opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                </Link>
-              ))}
-            </div>
-          </>
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-[var(--ink)] [overflow-wrap:anywhere]">
+                      <Link
+                        to={`/area/${encodeURIComponent(area)}`}
+                        className="card-link hover:text-[var(--accent)]"
+                      >
+                        {area}
+                      </Link>
+                    </h2>
+                    <span className="text-xs font-semibold text-[var(--accent)]">
+                      Browse recipes &rarr;
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--ink-muted)]">
+            No cuisines match &ldquo;{query}&rdquo;.
+          </p>
         )}
-      </div>
-    </MainLayout>
+      </section>
+    </div>
   );
 }

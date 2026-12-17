@@ -1,242 +1,327 @@
-import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import MainLayout from '../layouts/MainLayout';
-import SkeletonLoader from '../components/SkeletonLoader';
-import { fetchWithCache } from '../utils/api';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Check, Copy, Play, UtensilsCrossed } from 'lucide-react';
 import FavoriteButton from '../components/FavoriteButton';
+import LoadingIndicator from '../components/LoadingIndicator';
+import { fetchMealById, getIngredientThumbUrl } from '../utils/api';
+import { useToast } from '../contexts/ToastContext';
 
-// Access the API base URL from environment variables
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
-
-// Create a custom skeleton just for meal details
-function MealDetailSkeleton() {
-    return (
-        <div className="bg-gray-800 rounded-lg shadow-xl overflow-hidden animate-pulse">
-            {/* Header image skeleton */}
-            <div className="w-full h-96 bg-gray-700"></div>
-            
-            {/* Content area */}
-            <div className="p-6">
-                {/* Tags section */}
-                <div className="mb-6">
-                    <div className="h-6 bg-gray-700 w-24 rounded mb-3"></div>
-                    <div className="flex flex-wrap gap-2">
-                        <div className="h-6 w-20 bg-gray-700 rounded-full"></div>
-                        <div className="h-6 w-24 bg-gray-700 rounded-full"></div>
-                        <div className="h-6 w-16 bg-gray-700 rounded-full"></div>
-                    </div>
-                </div>
-                
-                {/* Instructions section */}
-                <div className="mb-6">
-                    <div className="h-6 bg-gray-700 w-32 rounded mb-3"></div>
-                    <div className="space-y-2">
-                        <div className="h-4 bg-gray-700 rounded w-full"></div>
-                        <div className="h-4 bg-gray-700 rounded w-full"></div>
-                        <div className="h-4 bg-gray-700 rounded w-5/6"></div>
-                        <div className="h-4 bg-gray-700 rounded w-full"></div>
-                        <div className="h-4 bg-gray-700 rounded w-4/5"></div>
-                    </div>
-                </div>
-                
-                {/* Ingredients section */}
-                <div>
-                    <div className="h-6 bg-gray-700 w-28 rounded mb-4"></div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {[...Array(6)].map((_, index) => (
-                            <div key={index} className="bg-gray-700 p-3 h-20 rounded-lg"></div>
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+function extractIngredients(meal) {
+  if (!meal) return [];
+  const list = [];
+  for (let i = 1; i <= 20; i += 1) {
+    const rawName = meal[`strIngredient${i}`];
+    const rawMeasure = meal[`strMeasure${i}`];
+    if (rawName && rawName.trim()) {
+      list.push({
+        id: `${i}-${rawName.trim()}`,
+        name: rawName.trim(),
+        measure: rawMeasure ? rawMeasure.trim() : '',
+      });
+    }
+  }
+  return list;
 }
 
 export default function MealDetails() {
-    const { id } = useParams();
-    const [meal, setMeal] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState(null);
+  const { id } = useParams();
+  const toast = useToast();
+  const [meal, setMeal] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [checkedIngredients, setCheckedIngredients] = useState(() => new Set());
+  const [copied, setCopied] = useState(false);
 
-    useEffect(() => {
-        const fetchMealDetails = async () => {
-            try {
-                setIsLoading(true);
-                setError(null);
+  useEffect(() => {
+    const controller = new AbortController();
 
-                if (!apiBaseUrl) {
-                    throw new Error("API base URL is not defined. Check your .env configuration.");
-                }
-
-                const data = await fetchWithCache(`${apiBaseUrl}lookup.php?i=${id}`);
-
-                if (data && data.meals && data.meals[0]) {
-                    setMeal(data.meals[0]);
-                } else {
-                    throw new Error("Meal not found");
-                }
-            } catch (error) {
-                console.error("Error fetching meal details:", error);
-                setError(`Failed to load meal details: ${error.message}`);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchMealDetails();
-    }, [id]);
-
-    // Extract ingredients and measurements
-    const getIngredientsWithMeasures = (meal) => {
-        if (!meal) return [];
-
-        const ingredients = [];
-
-        // The MealDB API stores ingredients as strIngredient1, strIngredient2, etc.
-        // and measurements as strMeasure1, strMeasure2, etc.
-        for (let i = 1; i <= 20; i++) {
-            const ingredient = meal[`strIngredient${i}`];
-            const measure = meal[`strMeasure${i}`];
-
-            if (ingredient && ingredient.trim()) {
-                ingredients.push({
-                    name: ingredient.trim(),
-                    measure: measure ? measure.trim() : ''
-                });
-            }
+    fetchMealById(id, { signal: controller.signal })
+      .then((result) => {
+        if (!result.meal) {
+          setError('Recipe not found.');
+          setMeal(null);
+        } else {
+          setMeal(result.meal);
+          setError(null);
+          setImgFailed(false);
+          setCheckedIngredients(new Set());
         }
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          setError(err.message || 'Unable to load recipe details.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      });
 
-        return ingredients;
-    };
+    return () => controller.abort();
+  }, [id]);
 
-    return (
-        <MainLayout>
-            <div className="container mx-auto p-4">
-                {isLoading ? (
-                    <MealDetailSkeleton />
-                ) : error ? (
-                    <div className="text-center text-red-500 font-bold mb-4 p-2 rounded border border-red-300 bg-red-50">
-                        {error}
-                    </div>
-                ) : meal ? (
-                    <div className="bg-gray-800 rounded-lg shadow-xl overflow-hidden">
-                        {/* Meal Header */}
-                        <div className="relative">
-                            <img
-                                src={meal.strMealThumb}
-                                alt={meal.strMeal}
-                                className="w-full h-96 object-cover"
-                            />
-                            <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-70 p-4">
-                                <div className="flex justify-between items-center">
-                                    <h1 className="text-4xl font-bold text-white">{meal.strMeal}</h1>
-                                    <FavoriteButton meal={meal} className="bg-gray-800 bg-opacity-70" />
-                                </div>
-                                <div className="flex flex-wrap gap-2 mt-2">
-                                    {meal.strCategory && (
-                                        <span className="px-2 py-1 bg-indigo-600 text-white rounded-full text-sm">
-                                            Category: {meal.strCategory}
-                                        </span>
-                                    )}
-                                    {meal.strArea && (
-                                        <span className="px-2 py-1 bg-purple-600 text-white rounded-full text-sm">
-                                            Cuisine: {meal.strArea}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
+  const ingredients = useMemo(() => extractIngredients(meal), [meal]);
 
-                        {/* Main Content */}
-                        <div className="p-6">
-                            {/* Tags */}
-                            <div className="mb-6">
-                                <h2 className="text-xl font-semibold text-white mb-2">Tags</h2>
-                                {meal.strTags && meal.strTags.trim() ? (
-                                    <div className="flex flex-wrap gap-2">
-                                        {meal.strTags.split(',').map((tag, index) => (
-                                            <span key={index} className="px-2 py-1 bg-gray-700 text-gray-300 rounded-full text-sm">
-                                                {tag.trim()}
-                                            </span>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <p className="text-gray-400">No tags available for this recipe</p>
-                                )}
-                            </div>
+  const instructions = useMemo(() => {
+    if (!meal?.strInstructions) return [];
+    return meal.strInstructions
+      .split(/\r?\n+/)
+      .map((line) => line.trim())
+      .filter((line) => line && !/^(?:step\s*)?\d+[.):-]?$/i.test(line))
+      .map((line) => line.replace(/^(?:step\s*)?\d+\s*[.):-]\s+/i, '').trim())
+      .filter(Boolean);
+  }, [meal]);
 
-                            {/* Instructions */}
-                            <div className="mb-6">
-                                <h2 className="text-xl font-semibold text-white mb-2">Instructions</h2>
-                                <div className="text-gray-300">
-                                    {meal.strInstructions.split('\r\n').map((paragraph, index) => (
-                                        paragraph.trim() ? (
-                                            <p key={index} className="mb-4">{paragraph}</p>
-                                        ) : null
-                                    ))}
-                                </div>
-                            </div>
+  const tags = useMemo(() => {
+    if (!meal?.strTags) return [];
+    return meal.strTags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+  }, [meal]);
 
-                            {/* Ingredients */}
-                            <div>
-                                <h2 className="text-xl font-semibold text-white mb-4">Ingredients</h2>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {getIngredientsWithMeasures(meal).map((item, index) => (
-                                        <div key={index} className="bg-gray-700 p-3 rounded-lg flex items-center">
-                                            <img
-                                                src={`https://www.themealdb.com/images/ingredients/${item.name}.png`}
-                                                alt={item.name}
-                                                className="w-12 h-12 object-cover mr-3"
-                                                onError={({ currentTarget }) => {
-                                                    currentTarget.onerror = null;
-                                                    currentTarget.src = 'https://www.themealdb.com/images/ingredients/placeholder.png';
-                                                }}
-                                            />
-                                            <div>
-                                                <p className="text-white font-medium">{item.name}</p>
-                                                {item.measure ? (
-                                                    <p className="text-gray-400 text-sm">{item.measure}</p>
-                                                ) : (
-                                                    <p className="text-gray-500 text-sm italic">Quantity as needed</p>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
+  const toggleIngredientCheck = (itemId) => {
+    setCheckedIngredients((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) {
+        next.delete(itemId);
+      } else {
+        next.add(itemId);
+      }
+      return next;
+    });
+  };
 
-                            {/* Video link if available */}
-                            {meal.strYoutube && (
-                                <div className="mt-8">
-                                    <h2 className="text-xl font-semibold text-white mb-2">Video Tutorial</h2>
-                                    <a
-                                        href={meal.strYoutube}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex w-fit px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 items-center"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            width="24"
-                                            height="24"
-                                            viewBox="0 0 24 24"
-                                            fill="white"
-                                            className="w-4 h-4 mr-2"
-                                        >
-                                            <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" />
-                                        </svg>
-                                        Watch on YouTube
-                                    </a>
-                                </div>
-                            )}
-                        </div>
-                    </div>
+  const handleCopyIngredients = async () => {
+    if (ingredients.length === 0) return;
+    const text = ingredients
+      .map((item) => (item.measure ? `${item.measure} ${item.name}` : item.name))
+      .join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      toast?.success('Ingredients copied to clipboard', { duration: 2200 });
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast?.error('Unable to copy ingredients from this browser context');
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-16">
+      {isLoading ? (
+        <LoadingIndicator label="Loading recipe card…" />
+      ) : error ? (
+        <div className="rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-6 text-center max-w-lg mx-auto">
+          <p className="text-base font-semibold text-[var(--danger)]">{error}</p>
+          <Link
+            to="/"
+            className="mt-4 inline-flex items-center px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors"
+          >
+            Back to recipes
+          </Link>
+        </div>
+      ) : (
+        meal && (
+          <article className="space-y-8 enter-surface">
+            <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-5 aspect-[4/3] w-full overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]">
+                {meal.strMealThumb && !imgFailed ? (
+                  <img
+                    src={meal.strMealThumb}
+                    alt={meal.strMeal}
+                    fetchPriority="high"
+                    onError={() => setImgFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
-                    <p className="text-center text-gray-500">Meal not found</p>
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[var(--ink-muted)]">
+                    <UtensilsCrossed className="w-10 h-10" aria-hidden="true" />
+                    <span className="text-xs font-medium">Preview unavailable</span>
+                  </div>
                 )}
+              </div>
+
+              <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  {meal.strCategory && (
+                    <Link
+                      to={`/category/${encodeURIComponent(meal.strCategory)}`}
+                      className="px-2.5 py-1 rounded text-xs font-mono font-medium bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors"
+                    >
+                      {meal.strCategory}
+                    </Link>
+                  )}
+                  {meal.strArea && (
+                    <Link
+                      to={`/area/${encodeURIComponent(meal.strArea)}`}
+                      className="px-2.5 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
+                    >
+                      {meal.strArea} Cuisine
+                    </Link>
+                  )}
+                </div>
+
+                <div className="flex items-start justify-between gap-4">
+                  <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)] leading-tight [overflow-wrap:anywhere]">
+                    {meal.strMeal}
+                  </h1>
+                  <FavoriteButton meal={meal} className="shrink-0" />
+                </div>
+
+                {tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2.5 py-0.5 rounded-full text-xs border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] [overflow-wrap:anywhere] max-w-full"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleCopyIngredients}
+                    disabled={ingredients.length === 0}
+                    className="inline-flex items-center justify-center gap-2 min-w-[10.5rem] px-4 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] disabled:opacity-50 transition-colors cursor-pointer active:scale-[0.98]"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-4 h-4" aria-hidden="true" />
+                        <span>Copied list</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" aria-hidden="true" />
+                        <span>Copy ingredients</span>
+                      </>
+                    )}
+                  </button>
+
+                  {meal.strYoutube && (
+                    <a
+                      href={meal.strYoutube}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-semibold text-[var(--signal)] hover:border-[var(--signal)] hover:bg-[var(--signal-soft)] transition-colors"
+                    >
+                      <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                      <span>Watch tutorial</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </header>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6 border-t border-[var(--border)]">
+              <section className="lg:col-span-5" aria-labelledby="ingredients-heading">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <h2
+                    id="ingredients-heading"
+                    className="font-display text-2xl font-bold text-[var(--ink)]"
+                  >
+                    Ingredients
+                  </h2>
+                  <span className="text-xs font-mono tabular-nums text-[var(--ink-muted)]">
+                    {checkedIngredients.size} / {ingredients.length} prepped
+                  </span>
+                </div>
+
+                {ingredients.length > 0 ? (
+                  <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+                    {ingredients.map((item) => {
+                      const isChecked = checkedIngredients.has(item.id);
+                      return (
+                        <li key={item.id} className="p-3 flex items-center gap-3">
+                          <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleIngredientCheck(item.id)}
+                              className="w-4 h-4 accent-[var(--accent)] rounded shrink-0 cursor-pointer"
+                            />
+                            <img
+                              src={getIngredientThumbUrl(item.name)}
+                              alt=""
+                              loading="lazy"
+                              className="w-9 h-9 rounded bg-[var(--surface-subtle)] object-contain shrink-0 p-0.5"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                            />
+                            <span
+                              className={`text-sm flex-1 min-w-0 [overflow-wrap:anywhere] ${
+                                isChecked
+                                  ? 'line-through text-[var(--ink-muted)]'
+                                  : 'font-medium text-[var(--ink)]'
+                              }`}
+                            >
+                              {item.name}
+                              {item.measure && (
+                                <span className="block text-xs font-mono text-[var(--ink-muted)] no-underline">
+                                  {item.measure}
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                          <Link
+                            to={`/ingredient/${encodeURIComponent(item.name)}`}
+                            className="text-xs font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] shrink-0"
+                            aria-label={`Find more recipes with ${item.name}`}
+                          >
+                            Recipes &rarr;
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-[var(--ink-muted)]">
+                    No ingredient breakdown available for this entry.
+                  </p>
+                )}
+              </section>
+
+              <section className="lg:col-span-7" aria-labelledby="instructions-heading">
+                <h2
+                  id="instructions-heading"
+                  className="font-display text-2xl font-bold text-[var(--ink)] mb-4"
+                >
+                  Preparation Method
+                </h2>
+
+                {instructions.length > 0 ? (
+                  <ol className="space-y-4">
+                    {instructions.map((step, index) => (
+                      <li
+                        key={index}
+                        className="flex items-start gap-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4"
+                      >
+                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-mono text-xs font-bold tabular-nums shrink-0 mt-0.5">
+                          {index + 1}
+                        </span>
+                        <p className="text-sm sm:text-base text-[var(--ink)] leading-relaxed [overflow-wrap:anywhere]">
+                          {step}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="text-sm text-[var(--ink-muted)]">
+                    No written preparation instructions provided.
+                  </p>
+                )}
+              </section>
             </div>
-        </MainLayout>
-    );
+          </article>
+        )
+      )}
+    </div>
+  );
 }

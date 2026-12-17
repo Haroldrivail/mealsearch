@@ -1,59 +1,68 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { ChevronDown, ChevronUp, UtensilsCrossed } from 'lucide-react';
+import { getIngredientThumbUrl } from '../utils/api';
 
-// Full Ingredient detail card
 export default function FullIngredientCard({ ingredient }) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const CHARACTER_LIMIT = 250;
-  
-  const hasLongDescription = ingredient.strDescription && 
-    ingredient.strDescription.length > CHARACTER_LIMIT;
-  
-  const toggleDescription = () => {
-    setIsExpanded(!isExpanded);
-  };
-  
-  const getDisplayDescription = () => {
-    if (!ingredient.strDescription) return "No description available for this ingredient.";
-    
-    if (hasLongDescription && !isExpanded) {
-      return `${ingredient.strDescription.substring(0, CHARACTER_LIMIT)}...`;
-    }
-    
-    return ingredient.strDescription;
-  };
-  
-  return (
-    <div className="bg-gray-800 rounded-lg overflow-hidden shadow-lg p-6 max-w-4xl mx-auto">
-      <div className="md:flex items-center">
-        <div className="md:w-1/3">
-          <img
-            className="w-full h-auto object-contain rounded"
-            src={`https://www.themealdb.com/images/ingredients/${ingredient.strIngredient}.png`}
-            alt={ingredient.strIngredient}
-            onError={({ currentTarget }) => {
-              currentTarget.onerror = null;
-              currentTarget.src = 'https://www.themealdb.com/images/ingredients/placeholder.png';
-            }}
-          />
-        </div>
-        <div className="md:w-2/3 md:pl-6 mt-4 md:mt-0">
-          <h2 className="text-2xl font-bold text-white mb-2">{ingredient.strIngredient}</h2>
+  const [imgFailed, setImgFailed] = useState(false);
+  const CHARACTER_LIMIT = 240;
 
-          <div className="mt-3">
-            <p className="text-gray-400 leading-relaxed">
-              {getDisplayDescription()}
-            </p>
-            {hasLongDescription && (
-              <button 
-                onClick={toggleDescription} 
-                className="mt-2 text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer"
-              >
-                {isExpanded ? 'See less' : 'See more'}
-              </button>
-            )}
-          </div>
+  const description =
+    ingredient?.strDescription?.trim() || 'No detailed culinary notes available for this ingredient.';
+  const hasLongDescription = description.length > CHARACTER_LIMIT;
+
+  const displayedDescription =
+    hasLongDescription && !isExpanded
+      ? `${description.slice(0, CHARACTER_LIMIT).trimEnd()}…`
+      : description;
+
+  return (
+    <section
+      aria-label={`About ${ingredient?.strIngredient || 'ingredient'}`}
+      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-card)]"
+    >
+      <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+        <div className="w-36 sm:w-44 aspect-square shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] flex items-center justify-center p-4">
+          {!imgFailed && ingredient?.strIngredient ? (
+            <img
+              src={getIngredientThumbUrl(ingredient.strIngredient)}
+              alt={ingredient.strIngredient}
+              fetchPriority="high"
+              onError={() => setImgFailed(true)}
+              className="w-full h-full object-contain"
+            />
+          ) : (
+            <UtensilsCrossed className="w-10 h-10 text-[var(--ink-muted)]" aria-hidden="true" />
+          )}
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
+            Ingredient Reference
+          </p>
+          <h2 className="font-display text-2xl font-bold text-[var(--ink)] [overflow-wrap:anywhere]">
+            {ingredient?.strIngredient}
+          </h2>
+          <p className="mt-2.5 text-sm sm:text-base text-[var(--ink-muted)] leading-relaxed [overflow-wrap:anywhere]">
+            {displayedDescription}
+          </p>
+          {hasLongDescription && (
+            <button
+              type="button"
+              onClick={() => setIsExpanded((prev) => !prev)}
+              aria-expanded={isExpanded}
+              className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] cursor-pointer"
+            >
+              <span>{isExpanded ? 'Show less' : 'Read full notes'}</span>
+              {isExpanded ? (
+                <ChevronUp className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+          )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
