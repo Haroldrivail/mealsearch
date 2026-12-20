@@ -1,48 +1,53 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Playfair Display", Georgia, serif;
-  --font-sans: "Karla", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Lora", Georgia, "Times New Roman", serif;
+  --font-sans: "Nunito Sans", system-ui, -apple-system, sans-serif;
 }
 
 :root,
 [data-theme="light"] {
-  --bg: #F8FAF9;
+  --bg: #FCF9F4;
   --surface: #FFFFFF;
-  --surface-subtle: #EFF4F1;
-  --ink: #111C17;
-  --ink-muted: #475A51;
-  --border: #D8E2DC;
-  --accent: #0F6B4A;
-  --accent-hover: #0A543A;
+  --surface-subtle: #F3EDE2;
+  --ink: #1E1B18;
+  --ink-muted: #5C5349;
+  --border: #E2D9C9;
+  --border-control: color-mix(in oklab, #5C5349 52%, #FFFFFF);
+  --accent: #C43C26;
+  --accent-hover: #9F2D1B;
   --accent-ink: #FFFFFF;
-  --accent-soft: color-mix(in oklab, #0F6B4A 10%, #FFFFFF);
-  --signal: #C2410C;
-  --signal-soft: color-mix(in oklab, #C2410C 11%, #FFFFFF);
+  --accent-text: #9F2D1B;
+  --accent-soft: color-mix(in oklab, #C43C26 9%, #FFFFFF);
+  --herb: #3F6243;
+  --herb-soft: color-mix(in oklab, #3F6243 10%, #FFFFFF);
+  --signal: #B45309;
+  --signal-soft: color-mix(in oklab, #B45309 10%, #FFFFFF);
   --danger: #B91C1C;
-  --danger-soft: color-mix(in oklab, #B91C1C 10%, #FFFFFF);
-  --shadow-card: 0 1px 2px rgba(17, 28, 23, 0.06);
-  --shadow-elevated: 0 10px 26px rgba(17, 28, 23, 0.12);
+  --danger-soft: color-mix(in oklab, #B91C1C 9%, #FFFFFF);
+  --shadow-elevated: 0 10px 28px color-mix(in oklab, #1E1B18 14%, transparent);
 }
 
 [data-theme="dark"] {
-  --bg: #0E1412;
-  --surface: #151E1B;
-  --surface-subtle: #1C2824;
-  --ink: #F2F6F4;
-  --ink-muted: #A3B5AC;
-  --border: #283732;
-  --accent: #34D399;
-  --accent-hover: #4ADEAC;
-  --accent-ink: #07241A;
-  --accent-soft: color-mix(in oklab, #34D399 14%, #151E1B);
-  --signal: #FB923C;
-  --signal-soft: color-mix(in oklab, #FB923C 14%, #151E1B);
+  --bg: #141210;
+  --surface: #1D1A17;
+  --surface-subtle: #27221E;
+  --ink: #F5F1EB;
+  --ink-muted: #B8AEA2;
+  --border: #352E28;
+  --border-control: color-mix(in oklab, #B8AEA2 45%, #1D1A17);
+  --accent: #F06449;
+  --accent-hover: #F5836D;
+  --accent-ink: #141210;
+  --accent-text: #F5836D;
+  --accent-soft: color-mix(in oklab, #F06449 15%, #1D1A17);
+  --herb: #78B07E;
+  --herb-soft: color-mix(in oklab, #78B07E 15%, #1D1A17);
+  --signal: #F59E0B;
+  --signal-soft: color-mix(in oklab, #F59E0B 15%, #1D1A17);
   --danger: #F87171;
-  --danger-soft: color-mix(in oklab, #F87171 14%, #151E1B);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-elevated: 0 14px 32px rgba(0, 0, 0, 0.45);
+  --danger-soft: color-mix(in oklab, #F87171 15%, #1D1A17);
+  --shadow-elevated: 0 14px 34px color-mix(in oklab, #000000 50%, transparent);
 }
 
 :root {
@@ -76,6 +81,23 @@ h4,
   letter-spacing: normal;
 }
 
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Guarantee zero monospace fonts across the entire culinary magazine */
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--font-sans);
+}
+
 button,
 a,
 [role="tab"],
@@ -107,7 +129,7 @@ button,
   inset-inline-start: 1rem;
   z-index: 60;
   padding: 0.5rem 0.875rem;
-  border-radius: 0.5rem;
+  border-radius: 2px;
   background-color: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
@@ -118,17 +140,46 @@ button,
   inset-block-start: 0.75rem;
 }
 
-/* Modern Web Guidance stretched-link interactive card */
+/* Borderless photographic magazine card with stretched link */
+.editorial-card {
+  position: relative;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.editorial-card a.card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.editorial-card a.card-link:focus-visible {
+  outline: none;
+}
+
+.editorial-card:has(a.card-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.editorial-card a:not(.card-link),
+.editorial-card button,
+.editorial-card input {
+  position: relative;
+  z-index: 10;
+}
+
+/* Flat hairline-ruled interactive tile for non-photographic directories (e.g. cuisines) */
 .card-interactive {
   position: relative;
-  background-color: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  box-shadow: var(--shadow-card);
-  transition:
-    border-color 160ms var(--ease-out),
-    box-shadow 180ms var(--ease-out),
-    transform 180ms var(--ease-out);
+  background-color: transparent;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  transition: border-color 160ms var(--ease-out);
 }
 
 .card-interactive a.card-link::after {
@@ -144,21 +195,20 @@ button,
 
 .card-interactive:has(a.card-link:focus-visible) {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 4px;
+  border-radius: 2px;
 }
 
 .card-interactive a:not(.card-link),
 .card-interactive button,
 .card-interactive input {
   position: relative;
-  z-index: 1;
+  z-index: 10;
 }
 
 @media (hover: hover) {
   .card-interactive:hover {
-    border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
-    box-shadow: var(--shadow-elevated);
-    transform: translateY(-2px);
+    border-color: var(--accent);
   }
 }
 
@@ -218,7 +268,15 @@ button,
     scroll-behavior: auto !important;
   }
 
-  .card-interactive:hover {
-    transform: none;
+  .editorial-card img {
+    transform: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .editorial-rail-link[aria-current="page"],
+  .category-tab[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

@@ -32,10 +32,10 @@ export default function BackToTopButton() {
       onClick={scrollToTop}
       aria-label="Back to top"
       title="Back to top"
-      className="fixed right-4 bottom-4 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-elevated)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer active:scale-[0.95]"
+      className="fixed right-4 bottom-4 z-30 inline-flex items-center justify-center w-10 h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-elevated)] hover:border-[var(--accent)] hover:text-[var(--accent-text)] transition-colors cursor-pointer active:scale-[0.95]"
       style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <ArrowUp className="w-5 h-5" aria-hidden="true" />
+      <ArrowUp className="w-4 h-4" aria-hidden="true" />
     </button>
   );
 }

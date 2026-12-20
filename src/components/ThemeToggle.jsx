@@ -26,7 +26,7 @@ function getServerSnapshot() {
   return 'light';
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ showLabel = false, className = '' }) {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const isDark = theme === 'dark';
 
@@ -41,13 +41,31 @@ export default function ThemeToggle() {
     }
   };
 
+  if (showLabel) {
+    return (
+      <button
+        type="button"
+        onClick={handleToggle}
+        aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+        className={`inline-flex items-center gap-2.5 w-full px-2.5 py-2 rounded-[2px] text-sm font-medium text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer ${className}`}
+      >
+        {isDark ? (
+          <Sun className="w-4 h-4 shrink-0" aria-hidden="true" />
+        ) : (
+          <Moon className="w-4 h-4 shrink-0" aria-hidden="true" />
+        )}
+        <span>{isDark ? 'Light edition' : 'Evening edition'}</span>
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
       onClick={handleToggle}
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
       title={isDark ? 'Light theme' : 'Dark theme'}
-      className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer active:scale-[0.96]"
+      className={`inline-flex items-center justify-center w-9 h-9 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer active:scale-[0.96] ${className}`}
     >
       {isDark ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
     </button>

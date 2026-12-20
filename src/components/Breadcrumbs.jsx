@@ -20,34 +20,34 @@ export default function Breadcrumbs() {
   if (pathname.startsWith('/category/')) {
     const category = decodeURIComponent(pathname.slice('/category/'.length));
     crumbs = [
-      { path: '/', label: 'Recipes', isLast: false },
+      { path: '/', label: 'Discover', isLast: false },
       { path: '/categories', label: 'Categories', isLast: false },
       { path: pathname, label: category, isLast: true },
     ];
   } else if (pathname.startsWith('/ingredient/')) {
     const ingredient = decodeURIComponent(pathname.slice('/ingredient/'.length));
     crumbs = [
-      { path: '/', label: 'Recipes', isLast: false },
+      { path: '/', label: 'Discover', isLast: false },
       { path: '/ingredients', label: 'Ingredients', isLast: false },
       { path: pathname, label: ingredient, isLast: true },
     ];
   } else if (pathname.startsWith('/area/')) {
     const area = decodeURIComponent(pathname.slice('/area/'.length));
     crumbs = [
-      { path: '/', label: 'Recipes', isLast: false },
+      { path: '/', label: 'Discover', isLast: false },
       { path: '/cuisines', label: 'Cuisines', isLast: false },
       { path: pathname, label: area, isLast: true },
     ];
   } else if (pathname.startsWith('/meal/')) {
     crumbs = [
-      { path: '/', label: 'Recipes', isLast: false },
+      { path: '/', label: 'Discover', isLast: false },
       { path: pathname, label: 'Recipe Details', isLast: true },
     ];
   } else {
     let acc = '';
     const parts = pathname.split('/').filter(Boolean);
     crumbs = [
-      { path: '/', label: 'Recipes', isLast: parts.length === 0 },
+      { path: '/', label: 'Discover', isLast: parts.length === 0 },
       ...parts.map((part, index) => {
         acc += `/${part}`;
         return {
@@ -60,11 +60,8 @@ export default function Breadcrumbs() {
   }
 
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className="border-b border-[var(--border)] bg-[var(--surface-subtle)]/60"
-    >
-      <ol className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
+    <nav aria-label="Breadcrumb" className="border-b border-[var(--border)] bg-[var(--bg)]">
+      <ol className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-3 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
         {crumbs.map((crumb, index) => (
           <li key={crumb.path} className="inline-flex items-center gap-1.5 min-w-0">
             {index > 0 && (
@@ -73,14 +70,14 @@ export default function Breadcrumbs() {
             {crumb.isLast ? (
               <span
                 aria-current="page"
-                className="font-semibold text-[var(--ink)] truncate max-w-[16rem] sm:max-w-xs"
+                className="font-display italic font-medium text-[var(--ink)] truncate max-w-[16rem] sm:max-w-xs"
               >
                 {crumb.label}
               </span>
             ) : (
               <Link
                 to={crumb.path}
-                className="text-[var(--ink-muted)] hover:text-[var(--accent)] transition-colors"
+                className="text-[var(--ink-muted)] hover:text-[var(--accent-text)] transition-colors"
               >
                 {crumb.label}
               </Link>

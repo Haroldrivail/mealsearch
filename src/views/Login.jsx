@@ -35,29 +35,28 @@ export default function Login() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12 sm:py-16">
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 shadow-[var(--shadow-card)] enter-surface">
+    <div className="max-w-md mx-auto px-5 py-12 sm:py-16">
+      <section className="border-t-2 border-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8 border-x border-b border-x-[var(--border)] border-b-[var(--border)] enter-surface">
         <div className="flex items-center gap-3 mb-5">
-          <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
+          <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]">
             <User className="w-5 h-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)]">
-              Local Profile
+            <p className="font-display italic text-sm text-[var(--herb)]">
+              Local profile
             </p>
-            <h1 className="font-display text-2xl font-bold text-[var(--ink)]">
+            <h1 className="font-display text-2xl font-semibold text-[var(--ink)]">
               Chef Sign In
             </h1>
           </div>
         </div>
 
-        <p className="text-sm text-[var(--ink-muted)] mb-5">
-          Open a named browser cookbook profile so your saved recipes stay separate per chef. Data
-          remains locally in your browser.
+        <p className="text-sm text-[var(--ink-muted)] mb-6">
+          Open a named browser cookbook profile so saved recipes stay separate per chef.
         </p>
 
         {contextMessage && (
-          <div className="mb-4 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3.5 py-2.5 text-sm text-[var(--ink)]">
+          <div className="mb-4 border-l-2 border-[var(--accent)] bg-[var(--accent-soft)] px-3.5 py-2.5 text-sm text-[var(--ink)]">
             {contextMessage}
           </div>
         )}
@@ -82,7 +81,7 @@ export default function Login() {
                 if (validationError) setValidationError('');
               }}
               placeholder="e.g., Harold"
-              className="w-full min-h-[2.75rem] px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
+              className="w-full min-h-[2.75rem] px-3.5 py-2 rounded-[2px] border border-[var(--border-control)] bg-[var(--bg)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
             />
           </div>
 
@@ -105,7 +104,7 @@ export default function Login() {
                 if (validationError) setValidationError('');
               }}
               placeholder="Any non-empty passcode"
-              className="w-full min-h-[2.75rem] px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
+              className="w-full min-h-[2.75rem] px-3.5 py-2 rounded-[2px] border border-[var(--border-control)] bg-[var(--bg)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
             />
           </div>
 
@@ -124,7 +123,7 @@ export default function Login() {
 
           <button
             type="submit"
-            className="w-full min-h-[2.75rem] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer active:scale-[0.98]"
+            className="w-full min-h-[2.75rem] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[2px] bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer active:scale-[0.98]"
           >
             <span>Open Chef Profile</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -132,8 +131,11 @@ export default function Login() {
         </form>
 
         <div className="mt-6 pt-4 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--ink-muted)]">
-          <span>Demo browser storage only</span>
-          <Link to="/" className="font-semibold text-[var(--accent)] hover:underline">
+          <span>Browser storage only</span>
+          <Link
+            to="/"
+            className="font-semibold text-[var(--accent-text)] hover:underline underline-offset-4"
+          >
             Return to recipes
           </Link>
         </div>

@@ -32,75 +32,65 @@ export default function Categories() {
   }, []);
 
   return (
-    <div>
-      <section className="border-b border-[var(--border)] bg-[var(--surface)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
-          <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
-            Browse Directory
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)]">
-            Recipe Categories
-          </h1>
-          <p className="mt-1.5 text-sm sm:text-base text-[var(--ink-muted)] max-w-2xl">
-            Explore curated collections organized by course, protein, or preparation style.
-          </p>
+    <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-8 lg:py-12 space-y-8">
+      <header className="pb-6 border-b border-[var(--border)]">
+        <p className="font-display italic text-[0.9375rem] text-[var(--accent-text)] mb-1">
+          Course directory
+        </p>
+        <h1 className="font-display text-[clamp(1.75rem,1.3rem+1.4vw,2.5rem)] font-semibold text-[var(--ink)]">
+          Recipe Categories
+        </h1>
+        <p className="mt-2 text-sm sm:text-base text-[var(--ink-muted)] max-w-2xl">
+          Curated collections organized by course, main protein, and cooking style.
+        </p>
+      </header>
+
+      {error && (
+        <div
+          role="alert"
+          className="border-l-2 border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
+        >
+          {error}
         </div>
-      </section>
+      )}
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        {error && (
-          <div
-            role="alert"
-            className="mb-6 rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
-          >
-            {error}
-          </div>
-        )}
+      {isLoading ? (
+        <LoadingIndicator label="Loading recipe categories…" />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10 enter-surface">
+          {categories.map((category, index) => (
+            <article key={category.idCategory} className="editorial-card group flex flex-col">
+              <div className="aspect-[16/10] w-full rounded-[2px] bg-[var(--surface-subtle)] flex items-center justify-center p-4 overflow-hidden">
+                {category.strCategoryThumb ? (
+                  <img
+                    src={category.strCategoryThumb}
+                    alt={category.strCategory}
+                    loading={index < 3 ? undefined : 'lazy'}
+                    fetchPriority={index < 2 ? 'high' : undefined}
+                    className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                  />
+                ) : (
+                  <UtensilsCrossed className="w-10 h-10 text-[var(--ink-muted)]" aria-hidden="true" />
+                )}
+              </div>
 
-        {isLoading ? (
-          <LoadingIndicator label="Loading recipe categories…" />
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 enter-surface">
-            {categories.map((category, index) => (
-              <article
-                key={category.idCategory}
-                className="card-interactive flex flex-col overflow-hidden"
-              >
-                <div className="aspect-[16/10] w-full bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-center p-4 overflow-hidden">
-                  {category.strCategoryThumb ? (
-                    <img
-                      src={category.strCategoryThumb}
-                      alt={category.strCategory}
-                      loading={index < 3 ? undefined : 'lazy'}
-                      fetchPriority={index < 2 ? 'high' : undefined}
-                      className="w-full h-full object-contain"
-                    />
-                  ) : (
-                    <UtensilsCrossed className="w-10 h-10 text-[var(--ink-muted)]" aria-hidden="true" />
-                  )}
-                </div>
-
-                <div className="p-5 flex flex-col flex-1 gap-2">
-                  <h2 className="font-display text-xl font-bold text-[var(--ink)]">
-                    <Link
-                      to={`/category/${encodeURIComponent(category.strCategory)}`}
-                      className="card-link hover:text-[var(--accent)]"
-                    >
-                      {category.strCategory}
-                    </Link>
-                  </h2>
-                  <p className="text-sm text-[var(--ink-muted)] line-clamp-3 [overflow-wrap:anywhere]">
-                    {category.strCategoryDescription}
-                  </p>
-                  <span className="mt-auto pt-2 text-xs font-semibold text-[var(--accent)]">
-                    Explore {category.strCategory} &rarr;
-                  </span>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+              <div className="pt-3.5 flex flex-col gap-1.5 min-w-0">
+                <h2 className="font-display text-xl font-semibold text-[var(--ink)]">
+                  <Link
+                    to={`/category/${encodeURIComponent(category.strCategory)}`}
+                    className="card-link transition-colors group-hover:text-[var(--accent-text)]"
+                  >
+                    {category.strCategory}
+                  </Link>
+                </h2>
+                <p className="text-sm text-[var(--ink-muted)] line-clamp-3 [overflow-wrap:anywhere]">
+                  {category.strCategoryDescription}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -26,24 +26,27 @@ export default function Favorites() {
   }, [favorites, sortBy]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
+    <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-8 lg:py-12 space-y-7">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
         <div>
-          <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
-            Personal Cookbook
+          <p className="font-display italic text-[0.9375rem] text-[var(--accent-text)] mb-1">
+            Personal cookbook
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)]">
+          <h1 className="font-display text-[clamp(1.75rem,1.3rem+1.4vw,2.5rem)] font-semibold text-[var(--ink)]">
             Saved Favorites
           </h1>
-          <p className="mt-1.5 text-sm text-[var(--ink-muted)] flex items-center gap-2">
-            <User className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />
+          <p className="mt-2 text-sm text-[var(--ink-muted)] flex items-center gap-2">
+            <User className="w-4 h-4 text-[var(--herb)] shrink-0" aria-hidden="true" />
             {user ? (
-              <span>Stored locally for Chef Profile {user.name}.</span>
+              <span>Saved locally for Chef Profile {user.name}.</span>
             ) : (
               <span>
-                Stored locally in this browser.{' '}
-                <Link to="/login" className="font-semibold text-[var(--accent)] hover:underline">
-                  Create or switch Chef Profile
+                Saved locally in this browser.{' '}
+                <Link
+                  to="/login"
+                  className="font-semibold text-[var(--accent-text)] hover:underline underline-offset-4"
+                >
+                  Create or switch profile
                 </Link>
               </span>
             )}
@@ -59,7 +62,7 @@ export default function Favorites() {
               id="favorites-sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="min-h-[2.5rem] px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-medium text-[var(--ink)] cursor-pointer"
+              className="min-h-[2.5rem] px-3 py-1.5 rounded-[2px] border border-[var(--border-control)] bg-[var(--surface)] text-sm font-medium text-[var(--ink)] cursor-pointer"
             >
               <option value="date-desc">Newest saved</option>
               <option value="date-asc">Oldest saved</option>
@@ -72,30 +75,30 @@ export default function Favorites() {
 
       {sortedMeals.length > 0 ? (
         <>
-          <p className="text-sm font-mono tabular-nums text-[var(--ink-muted)]">
+          <p className="text-sm italic tabular-nums text-[var(--ink-muted)]">
             {new Intl.NumberFormat('en-US').format(sortedMeals.length)}{' '}
             {sortedMeals.length === 1 ? 'saved recipe' : 'saved recipes'}
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 enter-surface">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10 enter-surface">
             {sortedMeals.map((meal, index) => (
               <MealCard key={meal.idMeal} meal={meal} priority={index < 2} />
             ))}
           </div>
         </>
       ) : (
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-8 sm:p-12 text-center max-w-lg mx-auto">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] mb-4">
-            <Bookmark className="w-6 h-6" aria-hidden="true" />
+        <div className="py-14 text-center max-w-md mx-auto">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] mb-4">
+            <Bookmark className="w-5 h-5" aria-hidden="true" />
           </div>
-          <h2 className="font-display text-2xl font-bold text-[var(--ink)]">
+          <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">
             Your cookbook is empty
           </h2>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">
-            Tap the heart icon on any recipe card to save dishes here for quick kitchen reference.
+            Save any recipe with the heart icon to keep it close for cooking.
           </p>
           <Link
             to="/"
-            className="mt-5 inline-flex items-center px-5 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors"
+            className="mt-6 inline-flex items-center px-5 py-2.5 rounded-[2px] bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors"
           >
             Browse recipes &rarr;
           </Link>

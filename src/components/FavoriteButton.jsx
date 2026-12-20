@@ -33,10 +33,10 @@ export default function FavoriteButton({ meal, className = '' }) {
           : `Save ${meal.strMeal} to favorites`
       }
       title={isMealFavorite ? 'Remove from favorites' : 'Save to favorites'}
-      className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-all duration-150 cursor-pointer active:scale-[0.94] ${
+      className={`inline-flex items-center justify-center w-9 h-9 rounded-full transition-colors duration-150 cursor-pointer active:scale-[0.94] backdrop-blur-sm ${
         isMealFavorite
-          ? 'bg-[var(--danger-soft)] border-[var(--danger)]/40 text-[var(--danger)]'
-          : 'bg-[var(--surface)]/95 border-[var(--border)] text-[var(--ink-muted)] hover:text-[var(--danger)] hover:border-[var(--danger)]/40'
+          ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+          : 'bg-[var(--surface)]/90 text-[var(--ink)] hover:bg-[var(--surface)] hover:text-[var(--accent-text)]'
       } ${className}`}
     >
       <Heart
