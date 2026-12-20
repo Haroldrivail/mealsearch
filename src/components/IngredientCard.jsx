@@ -8,8 +8,8 @@ export default function IngredientCard({ ingredient }) {
   const name = ingredient?.strIngredient || '';
 
   return (
-    <article className="card-interactive flex flex-col overflow-hidden h-full">
-      <div className="aspect-square w-full bg-[var(--surface-subtle)] border-b border-[var(--border)] flex items-center justify-center p-4">
+    <article className="editorial-card group flex flex-col">
+      <div className="aspect-square w-full rounded-[2px] bg-[var(--surface-subtle)] flex items-center justify-center p-4 overflow-hidden">
         {!imgFailed && name ? (
           <img
             src={getIngredientThumbUrl(name)}
@@ -17,25 +17,22 @@ export default function IngredientCard({ ingredient }) {
             loading="lazy"
             decoding="async"
             onError={() => setImgFailed(true)}
-            className="w-full h-full object-contain"
+            className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.04]"
           />
         ) : (
-          <UtensilsCrossed className="w-10 h-10 text-[var(--ink-muted)]" aria-hidden="true" />
+          <UtensilsCrossed className="w-9 h-9 text-[var(--ink-muted)]" aria-hidden="true" />
         )}
       </div>
 
-      <div className="p-4 flex flex-col flex-1 gap-1.5">
-        <h2 className="font-display text-lg font-bold text-[var(--ink)] [overflow-wrap:anywhere] line-clamp-2">
+      <div className="pt-2.5 flex flex-col gap-0.5 min-w-0">
+        <h2 className="font-display text-base font-semibold leading-snug text-[var(--ink)] [overflow-wrap:anywhere] line-clamp-2">
           <Link
             to={`/ingredient/${encodeURIComponent(name)}`}
-            className="card-link hover:text-[var(--accent)]"
+            className="card-link transition-colors group-hover:text-[var(--accent-text)]"
           >
             {name}
           </Link>
         </h2>
-        <span className="mt-auto pt-1 text-xs font-semibold text-[var(--accent)]">
-          Browse recipes &rarr;
-        </span>
       </div>
     </article>
   );

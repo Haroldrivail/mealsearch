@@ -1,14 +1,14 @@
 export default function TermsOfService() {
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6 enter-surface">
-      <header className="border-b border-[var(--border)] pb-5">
-        <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
-          Legal Notice
+    <article className="max-w-3xl mx-auto px-5 sm:px-8 py-8 lg:py-12 space-y-6 enter-surface">
+      <header className="border-b border-[var(--border)] pb-6">
+        <p className="font-display italic text-[0.9375rem] text-[var(--accent-text)] mb-1">
+          Legal notice
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)]">
+        <h1 className="font-display text-[clamp(1.75rem,1.3rem+1.4vw,2.5rem)] font-semibold text-[var(--ink)]">
           Terms of Service
         </h1>
-        <p className="mt-2 text-sm text-[var(--ink-muted)] font-mono">
+        <p className="mt-2 text-sm italic text-[var(--ink-muted)]">
           Last updated: December 17, 2026
         </p>
       </header>
@@ -20,7 +20,7 @@ export default function TermsOfService() {
         </p>
 
         <section className="space-y-2">
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">
+          <h2 className="font-display text-xl font-semibold text-[var(--ink)]">
             1. Recipe & Allergen Disclaimer
           </h2>
           <p className="text-[var(--ink-muted)]">
@@ -31,7 +31,7 @@ export default function TermsOfService() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">
+          <h2 className="font-display text-xl font-semibold text-[var(--ink)]">
             2. Availability & Warranty
           </h2>
           <p className="text-[var(--ink-muted)]">
@@ -41,12 +41,12 @@ export default function TermsOfService() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="font-display text-xl font-bold text-[var(--ink)]">3. Contact</h2>
-          <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm text-[var(--ink-muted)]">
+          <h2 className="font-display text-xl font-semibold text-[var(--ink)]">3. Contact</h2>
+          <div className="border-t border-[var(--border)] pt-4 text-sm text-[var(--ink-muted)]">
             <p>
               Maintainer: <strong className="text-[var(--ink)]">Harold Dongmo</strong>
             </p>
-            <p className="mt-1 font-mono">Email: legal@mealsearch.demo</p>
+            <p className="mt-1">Email: legal@mealsearch.demo</p>
           </div>
         </section>
       </div>

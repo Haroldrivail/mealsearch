@@ -18,9 +18,9 @@ const SITEMAP_SECTIONS = [
     links: [
       {
         Icon: HomeIcon,
-        name: 'Recipes Catalog',
+        name: 'Discover Recipes',
         path: '/',
-        description: 'Search meals, filter by quick categories, or shuffle random recipes.',
+        description: 'Dish of the moment spread, category tabs, and live search.',
       },
       {
         Icon: Bookmark,
@@ -94,54 +94,49 @@ const SITEMAP_SECTIONS = [
 
 export default function Sitemap() {
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <header className="border-b border-[var(--border)] pb-5">
-        <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
+    <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-8 lg:py-12 space-y-8">
+      <header className="border-b border-[var(--border)] pb-6">
+        <p className="font-display italic text-[0.9375rem] text-[var(--accent-text)] mb-1">
           Directory
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)]">
+        <h1 className="font-display text-[clamp(1.75rem,1.3rem+1.4vw,2.5rem)] font-semibold text-[var(--ink)]">
           Site Map
         </h1>
-        <p className="mt-1.5 text-sm sm:text-base text-[var(--ink-muted)] max-w-2xl">
+        <p className="mt-2 text-sm sm:text-base text-[var(--ink-muted)] max-w-2xl">
           Complete index of routes available across MealSearch.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 enter-surface">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10 enter-surface">
         {SITEMAP_SECTIONS.map((section) => (
-          <section
-            key={section.title}
-            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
-          >
-            <div className="px-5 py-3.5 border-b border-[var(--border)] bg-[var(--surface-subtle)]">
-              <h2 className="font-display text-lg font-bold text-[var(--ink)]">
-                {section.title}
-              </h2>
-            </div>
+          <section key={section.title}>
+            <h2 className="font-display text-xl font-semibold text-[var(--ink)] pb-3 border-b border-[var(--border)]">
+              {section.title}
+            </h2>
 
             <ul className="divide-y divide-[var(--border)]">
               {section.links.map((item) => {
                 const Icon = item.Icon;
                 return (
-                  <li key={item.path} className="p-5 flex items-start gap-3.5">
-                    <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] shrink-0">
+                  <li key={item.path} className="py-4 flex items-start gap-3.5">
+                    <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)] shrink-0 mt-0.5">
                       <Icon className="w-4 h-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <Link
                         to={item.path}
-                        className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
+                        className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)] hover:text-[var(--accent-text)] transition-colors"
                       >
                         <span>{item.name}</span>
                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </Link>
                       <p className="mt-1 text-sm text-[var(--ink-muted)]">{item.description}</p>
                       {item.example && (
-                        <p className="mt-1.5 text-xs font-mono text-[var(--ink-muted)]">
+                        <p className="mt-1 text-xs italic text-[var(--ink-muted)]">
                           Example:{' '}
                           <Link
                             to={item.example}
-                            className="text-[var(--accent)] hover:underline"
+                            className="text-[var(--accent-text)] hover:underline underline-offset-4"
                           >
                             {item.example}
                           </Link>

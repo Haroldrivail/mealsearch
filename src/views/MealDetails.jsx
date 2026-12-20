@@ -110,24 +110,24 @@ export default function MealDetails() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-16">
+    <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 pt-8 lg:pt-12 pb-16">
       {isLoading ? (
-        <LoadingIndicator label="Loading recipe card…" />
+        <LoadingIndicator label="Loading recipe…" />
       ) : error ? (
-        <div className="rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-6 text-center max-w-lg mx-auto">
+        <div className="border-l-2 border-[var(--danger)] bg-[var(--danger-soft)] p-6 max-w-lg mx-auto">
           <p className="text-base font-semibold text-[var(--danger)]">{error}</p>
           <Link
             to="/"
-            className="mt-4 inline-flex items-center px-4 py-2 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors"
+            className="mt-4 inline-flex items-center px-5 py-2.5 rounded-[2px] bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] transition-colors"
           >
             Back to recipes
           </Link>
         </div>
       ) : (
         meal && (
-          <article className="space-y-8 enter-surface">
-            <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-5 aspect-[4/3] w-full overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]">
+          <article className="space-y-10 enter-surface">
+            <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+              <div className="lg:col-span-6 aspect-[4/3] w-full overflow-hidden rounded-[2px] bg-[var(--surface-subtle)]">
                 {meal.strMealThumb && !imgFailed ? (
                   <img
                     src={meal.strMealThumb}
@@ -144,52 +144,56 @@ export default function MealDetails() {
                 )}
               </div>
 
-              <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  {meal.strCategory && (
-                    <Link
-                      to={`/category/${encodeURIComponent(meal.strCategory)}`}
-                      className="px-2.5 py-1 rounded text-xs font-mono font-medium bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors"
-                    >
-                      {meal.strCategory}
-                    </Link>
-                  )}
-                  {meal.strArea && (
-                    <Link
-                      to={`/area/${encodeURIComponent(meal.strArea)}`}
-                      className="px-2.5 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink)] hover:border-[var(--accent)] transition-colors"
-                    >
-                      {meal.strArea} Cuisine
-                    </Link>
-                  )}
-                </div>
+              <div className="lg:col-span-6 flex flex-col gap-4 min-w-0">
+                {(meal.strArea || meal.strCategory) && (
+                  <div className="flex flex-wrap items-center gap-2 font-display italic text-[0.9375rem]">
+                    {meal.strArea && (
+                      <Link
+                        to={`/area/${encodeURIComponent(meal.strArea)}`}
+                        className="text-[var(--herb)] hover:underline underline-offset-4"
+                      >
+                        {meal.strArea} cuisine
+                      </Link>
+                    )}
+                    {meal.strArea && meal.strCategory && (
+                      <span className="text-[var(--ink-muted)]" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    {meal.strCategory && (
+                      <Link
+                        to={`/category/${encodeURIComponent(meal.strCategory)}`}
+                        className="text-[var(--accent-text)] hover:underline underline-offset-4"
+                      >
+                        {meal.strCategory}
+                      </Link>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex items-start justify-between gap-4">
-                  <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)] leading-tight [overflow-wrap:anywhere]">
+                  <h1 className="font-display text-[clamp(1.75rem,1.25rem+1.8vw,2.75rem)] font-semibold text-[var(--ink)] leading-[1.15] [overflow-wrap:anywhere]">
                     {meal.strMeal}
                   </h1>
-                  <FavoriteButton meal={meal} className="shrink-0" />
+                  <FavoriteButton meal={meal} className="shrink-0 border border-[var(--border)]" />
                 </div>
 
                 {tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-[var(--ink-muted)]">
                     {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-2.5 py-0.5 rounded-full text-xs border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] [overflow-wrap:anywhere] max-w-full"
-                      >
+                      <span key={tag} className="italic [overflow-wrap:anywhere] max-w-full">
                         #{tag}
                       </span>
                     ))}
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <div className="flex flex-wrap items-center gap-3 pt-2">
                   <button
                     type="button"
                     onClick={handleCopyIngredients}
                     disabled={ingredients.length === 0}
-                    className="inline-flex items-center justify-center gap-2 min-w-[10.5rem] px-4 py-2.5 rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] disabled:opacity-50 transition-colors cursor-pointer active:scale-[0.98]"
+                    className="inline-flex items-center justify-center gap-2 min-w-[10.5rem] px-5 py-2.5 rounded-[2px] bg-[var(--accent)] text-[var(--accent-ink)] text-sm font-semibold hover:bg-[var(--accent-hover)] disabled:opacity-50 transition-colors cursor-pointer active:scale-[0.98]"
                   >
                     {copied ? (
                       <>
@@ -209,7 +213,7 @@ export default function MealDetails() {
                       href={meal.strYoutube}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-semibold text-[var(--signal)] hover:border-[var(--signal)] hover:bg-[var(--signal-soft)] transition-colors"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[2px] border border-[var(--border-control)] bg-transparent text-sm font-semibold text-[var(--signal)] hover:border-[var(--signal)] hover:bg-[var(--signal-soft)] transition-colors"
                     >
                       <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                       <span>Watch tutorial</span>
@@ -219,38 +223,38 @@ export default function MealDetails() {
               </div>
             </header>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6 border-t border-[var(--border)]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-8 border-t border-[var(--border)]">
               <section className="lg:col-span-5" aria-labelledby="ingredients-heading">
-                <div className="flex items-center justify-between gap-2 mb-4">
+                <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-[var(--border)] mb-2">
                   <h2
                     id="ingredients-heading"
-                    className="font-display text-2xl font-bold text-[var(--ink)]"
+                    className="font-display text-2xl font-semibold text-[var(--ink)]"
                   >
                     Ingredients
                   </h2>
-                  <span className="text-xs font-mono tabular-nums text-[var(--ink-muted)]">
-                    {checkedIngredients.size} / {ingredients.length} prepped
+                  <span className="text-sm italic tabular-nums text-[var(--ink-muted)]">
+                    {checkedIngredients.size} of {ingredients.length} prepped
                   </span>
                 </div>
 
                 {ingredients.length > 0 ? (
-                  <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+                  <ul className="divide-y divide-[var(--border)]">
                     {ingredients.map((item) => {
                       const isChecked = checkedIngredients.has(item.id);
                       return (
-                        <li key={item.id} className="p-3 flex items-center gap-3">
+                        <li key={item.id} className="py-3 flex items-center gap-3">
                           <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => toggleIngredientCheck(item.id)}
-                              className="w-4 h-4 accent-[var(--accent)] rounded shrink-0 cursor-pointer"
+                              className="w-4 h-4 accent-[var(--herb)] rounded-[2px] shrink-0 cursor-pointer"
                             />
                             <img
                               src={getIngredientThumbUrl(item.name)}
                               alt=""
                               loading="lazy"
-                              className="w-9 h-9 rounded bg-[var(--surface-subtle)] object-contain shrink-0 p-0.5"
+                              className="w-9 h-9 rounded-[2px] bg-[var(--surface-subtle)] object-contain shrink-0 p-0.5"
                               onError={(e) => {
                                 e.currentTarget.style.display = 'none';
                               }}
@@ -259,12 +263,12 @@ export default function MealDetails() {
                               className={`text-sm flex-1 min-w-0 [overflow-wrap:anywhere] ${
                                 isChecked
                                   ? 'line-through text-[var(--ink-muted)]'
-                                  : 'font-medium text-[var(--ink)]'
+                                  : 'font-semibold text-[var(--ink)]'
                               }`}
                             >
                               {item.name}
                               {item.measure && (
-                                <span className="block text-xs font-mono text-[var(--ink-muted)] no-underline">
+                                <span className="block text-xs font-normal italic text-[var(--ink-muted)] no-underline">
                                   {item.measure}
                                 </span>
                               )}
@@ -272,17 +276,17 @@ export default function MealDetails() {
                           </label>
                           <Link
                             to={`/ingredient/${encodeURIComponent(item.name)}`}
-                            className="text-xs font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] shrink-0"
+                            className="text-xs font-semibold text-[var(--accent-text)] hover:underline underline-offset-4 shrink-0"
                             aria-label={`Find more recipes with ${item.name}`}
                           >
-                            Recipes &rarr;
+                            More &rarr;
                           </Link>
                         </li>
                       );
                     })}
                   </ul>
                 ) : (
-                  <p className="text-sm text-[var(--ink-muted)]">
+                  <p className="text-sm text-[var(--ink-muted)] pt-3">
                     No ingredient breakdown available for this entry.
                   </p>
                 )}
@@ -291,29 +295,26 @@ export default function MealDetails() {
               <section className="lg:col-span-7" aria-labelledby="instructions-heading">
                 <h2
                   id="instructions-heading"
-                  className="font-display text-2xl font-bold text-[var(--ink)] mb-4"
+                  className="font-display text-2xl font-semibold text-[var(--ink)] pb-3 border-b border-[var(--border)] mb-2"
                 >
                   Preparation Method
                 </h2>
 
                 {instructions.length > 0 ? (
-                  <ol className="space-y-4">
+                  <ol className="divide-y divide-[var(--border)]">
                     {instructions.map((step, index) => (
-                      <li
-                        key={index}
-                        className="flex items-start gap-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4"
-                      >
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-mono text-xs font-bold tabular-nums shrink-0 mt-0.5">
-                          {index + 1}
+                      <li key={index} className="py-5 flex items-start gap-5">
+                        <span className="font-display italic text-xl font-semibold tabular-nums text-[var(--accent-text)] w-8 shrink-0 leading-snug">
+                          {index + 1}.
                         </span>
-                        <p className="text-sm sm:text-base text-[var(--ink)] leading-relaxed [overflow-wrap:anywhere]">
+                        <p className="text-[0.9375rem] sm:text-base text-[var(--ink)] leading-relaxed max-w-[62ch] [overflow-wrap:anywhere]">
                           {step}
                         </p>
                       </li>
                     ))}
                   </ol>
                 ) : (
-                  <p className="text-sm text-[var(--ink-muted)]">
+                  <p className="text-sm text-[var(--ink-muted)] pt-3">
                     No written preparation instructions provided.
                   </p>
                 )}

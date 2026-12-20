@@ -19,10 +19,10 @@ export default function FullIngredientCard({ ingredient }) {
   return (
     <section
       aria-label={`About ${ingredient?.strIngredient || 'ingredient'}`}
-      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-card)]"
+      className="pb-6 border-b border-[var(--border)]"
     >
       <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
-        <div className="w-36 sm:w-44 aspect-square shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] flex items-center justify-center p-4">
+        <div className="w-36 sm:w-44 aspect-square shrink-0 rounded-[2px] bg-[var(--surface-subtle)] flex items-center justify-center p-4">
           {!imgFailed && ingredient?.strIngredient ? (
             <img
               src={getIngredientThumbUrl(ingredient.strIngredient)}
@@ -37,13 +37,13 @@ export default function FullIngredientCard({ ingredient }) {
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
-            Ingredient Reference
+          <p className="font-display italic text-sm text-[var(--herb)] mb-1">
+            Pantry note
           </p>
-          <h2 className="font-display text-2xl font-bold text-[var(--ink)] [overflow-wrap:anywhere]">
+          <h2 className="font-display text-2xl font-semibold text-[var(--ink)] [overflow-wrap:anywhere]">
             {ingredient?.strIngredient}
           </h2>
-          <p className="mt-2.5 text-sm sm:text-base text-[var(--ink-muted)] leading-relaxed [overflow-wrap:anywhere]">
+          <p className="mt-2.5 text-sm sm:text-base text-[var(--ink-muted)] leading-relaxed max-w-[65ch] [overflow-wrap:anywhere]">
             {displayedDescription}
           </p>
           {hasLongDescription && (
@@ -51,7 +51,7 @@ export default function FullIngredientCard({ ingredient }) {
               type="button"
               onClick={() => setIsExpanded((prev) => !prev)}
               aria-expanded={isExpanded}
-              className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] cursor-pointer"
+              className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent-text)] hover:underline underline-offset-4 cursor-pointer"
             >
               <span>{isExpanded ? 'Show less' : 'Read full notes'}</span>
               {isExpanded ? (

@@ -63,13 +63,13 @@ export default function MealsByIngredient() {
   const headingName = ingredientDetails?.strIngredient || decodedIngredient;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)] pb-5">
+    <div className="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 py-8 lg:py-12 space-y-7">
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
         <div>
-          <p className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] mb-1">
-            By Ingredient
+          <p className="font-display italic text-[0.9375rem] text-[var(--accent-text)] mb-1">
+            By ingredient
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--ink)] [overflow-wrap:anywhere]">
+          <h1 className="font-display text-[clamp(1.75rem,1.3rem+1.4vw,2.5rem)] font-semibold text-[var(--ink)] [overflow-wrap:anywhere]">
             {headingName}
           </h1>
         </div>
@@ -85,7 +85,7 @@ export default function MealsByIngredient() {
               setSortBy(e.target.value);
               setPage(1);
             }}
-            className="min-h-[2.5rem] px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-medium text-[var(--ink)] cursor-pointer"
+            className="min-h-[2.5rem] px-3 py-1.5 rounded-[2px] border border-[var(--border-control)] bg-[var(--surface)] text-sm font-medium text-[var(--ink)] cursor-pointer"
           >
             <option value="default">Default order</option>
             <option value="name-asc">Name (A–Z)</option>
@@ -97,7 +97,7 @@ export default function MealsByIngredient() {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
+          className="border-l-2 border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
         >
           {error}
         </div>
@@ -106,20 +106,20 @@ export default function MealsByIngredient() {
       {isLoading ? (
         <div className="space-y-6">
           <DetailedSkeletonLoader type="ingredient" />
-          <SkeletonLoader type="grid" count={8} />
+          <SkeletonLoader type="grid" count={6} />
         </div>
       ) : (
         <>
           {ingredientDetails && <FullIngredientCard ingredient={ingredientDetails} />}
 
-          <p className="text-sm font-mono tabular-nums text-[var(--ink-muted)]">
+          <p className="text-sm italic tabular-nums text-[var(--ink-muted)]">
             {new Intl.NumberFormat('en-US').format(sortedMeals.length)}{' '}
             {sortedMeals.length === 1 ? 'recipe' : 'recipes'} featuring {headingName}
           </p>
 
           {paginatedMeals.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 enter-surface">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10 enter-surface">
                 {paginatedMeals.map((meal, index) => (
                   <MealCard
                     key={meal.idMeal}
